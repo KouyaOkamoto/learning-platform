@@ -98,3 +98,8 @@ app/src/
 ## templates
 
 切り出し先のリポジトリの最上位と同じ形で置く。`packages/schema` の `schemas/`・`src/`・`bin/` は `tools/sync-templates.mjs` で各テンプレートの `.dojo/schema/` にコピーし、`npm test` でずれがないことを確かめる。テンプレート側でスキーマを独自に変更しない。
+
+- **問題リポジトリ**（`problem-repo/`）: `.dojo/tools/check-solutions.mjs` が模範解答をテストケースで実行する。
+- **進捗管理リポジトリ**（`progress-repo/`）: `.dojo/tools/progress.mjs` がAIの道具になる。`day`・`week` でその日・その週の要約と統計を出し、AIは統計を自分で数えずに写す。`check` はスキーマ検証に加えて、総評の統計と根拠が進捗ファイルと合っているか、前の版から記録（`entries`）が消えたり書き換えられたりしていないか、決まった採否（`decision`）が変わっていないかを確かめる。総評を書いた後に道場が過去の日の記録をプッシュしたときは、統計のずれを警告にとどめる。
+- AIの作業の確認は `tools/test-templates.mjs` で行う。`tools/fixtures/progress-repo/` の1週間分の記録と、それから `AGENTS.md` の手順で書いた総評（`AGENTS.md` の記入例と同じもの）を使う。
+

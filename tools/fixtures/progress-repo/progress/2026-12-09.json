@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "javascript-array-chunk",
+        "language": "javascript",
+        "title": "配列を同じ長さに分ける",
+        "difficulty": 1,
+        "tags": [
+          "配列",
+          "ループ"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "solved",
+      "attempts": 1,
+      "durationSeconds": 480,
+      "hintsUsed": 0,
+      "understanding": 5,
+      "files": [
+        {
+          "name": "solution.js",
+          "code": "export function chunk(items, size) {\n  // ...\n}\n"
+        }
+      ],
+      "memo": "",
+      "startedAt": "2026-12-08T22:22:00Z",
+      "finishedAt": "2026-12-08T22:30:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-refactor-loop",
+        "language": "java",
+        "title": "for 文の集計を Stream に書き換える",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "リファクタリング"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "self",
+      "result": "partial",
+      "attempts": 1,
+      "durationSeconds": 2400,
+      "hintsUsed": 3,
+      "understanding": 2,
+      "files": [
+        {
+          "name": "Report.java",
+          "code": "public class Report { /* ... */ }\n"
+        }
+      ],
+      "memo": "reduce と collect のどちらを使うべきか判断できなかった。forEach で外の Map に入れる書き方をしてしまった",
+      "startedAt": "2026-12-09T11:35:00Z",
+      "finishedAt": "2026-12-09T12:15:00Z"
+    },
+    {
+      "problem": {
+        "repository": "@local",
+        "id": "my-switch-practice",
+        "language": "java",
+        "title": "switch 式で曜日を判定する",
+        "difficulty": 2,
+        "tags": [
+          "switch 式",
+          "条件分岐"
+        ],
+        "commit": null
+      },
+      "gradingType": "self",
+      "result": "solved",
+      "attempts": 1,
+      "durationSeconds": 900,
+      "hintsUsed": 0,
+      "understanding": 4,
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "public class Main { /* ... */ }\n"
+        }
+      ],
+      "memo": "switch 式の yield を初めて使った",
+      "startedAt": "2026-12-09T12:45:00Z",
+      "finishedAt": "2026-12-09T13:00:00Z"
+    }
+  ],
+  "dailyCheck": null
+}

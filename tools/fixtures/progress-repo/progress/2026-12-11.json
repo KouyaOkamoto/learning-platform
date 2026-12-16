@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-11",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-refactor-loop",
+        "language": "java",
+        "title": "for 文の集計を Stream に書き換える",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "リファクタリング"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "self",
+      "result": "partial",
+      "attempts": 2,
+      "durationSeconds": 1500,
+      "hintsUsed": 1,
+      "understanding": 3,
+      "files": [
+        {
+          "name": "Report.java",
+          "code": "public class Report { /* ... */ }\n"
+        }
+      ],
+      "memo": "副作用のない書き方にはできたが、toMap の衝突時の関数を忘れて例外になった",
+      "startedAt": "2026-12-11T11:05:00Z",
+      "finishedAt": "2026-12-11T11:30:00Z"
+    }
+  ],
+  "dailyCheck": {
+    "checkedAt": "2026-12-11T23:30:00+09:00",
+    "checkedBy": "claude-code",
+    "goalMet": false,
+    "comment": "1/3問。忙しい日は1問でも続けられたのが大事です。"
+  }
+}

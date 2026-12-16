@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "week": "2026-W50",
+  "period": {
+    "start": "2026-12-07",
+    "end": "2026-12-13",
+    "timezone": "Asia/Tokyo"
+  },
+  "generatedBy": "claude-code",
+  "generatedAt": "2026-12-14T07:00:00+09:00",
+  "stats": {
+    "totalSolved": 13,
+    "activeDays": 5,
+    "byLanguage": {
+      "java": 10,
+      "python": 2,
+      "javascript": 1
+    },
+    "byTag": {
+      "入門": 1,
+      "Stream API": 8,
+      "Collector": 5,
+      "record": 3,
+      "辞書": 2,
+      "文字列": 2,
+      "配列": 1,
+      "ループ": 1,
+      "リファクタリング": 3,
+      "switch 式": 1,
+      "条件分岐": 1
+    },
+    "averageUnderstanding": 3.54
+  },
+  "strengths": [
+    {
+      "title": "groupingBy と counting の基本形",
+      "detail": "単語の出現回数を数える問題は、初回からヒントなしで解け、2回目は7分で理解度5でした。下流コレクタが1段の集計は身についています。",
+      "evidence": [
+        {
+          "kind": "problem",
+          "date": "2026-12-07",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-word-count",
+          "note": "ヒントなし・18分で解けた。理解度4"
+        },
+        {
+          "kind": "problem",
+          "date": "2026-12-12",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-word-count",
+          "note": "解き直しは7分・理解度5。メモに「2回目はすぐ書けた」"
+        }
+      ]
+    },
+    {
+      "title": "つまずいた問題を解き直して仕上げる粘り強さ",
+      "detail": "for 文の集計を Stream に書き換える問題は、一部できた→一部できた→解けた、と3回目で解き切りました。前回のつまずき（toMap の衝突時の関数）をメモに残し、次の挑戦で直せています。",
+      "evidence": [
+        {
+          "kind": "memo",
+          "date": "2026-12-11",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-refactor-loop",
+          "note": "toMap の衝突時の関数を忘れて例外になった、と原因を書き留めている"
+        },
+        {
+          "kind": "memo",
+          "date": "2026-12-12",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-refactor-loop",
+          "note": "3回目で toMap の第3引数に Integer::sum を渡して解けた"
+        }
+      ]
+    }
+  ],
+  "weaknesses": [
+    {
+      "title": "下流コレクタの入れ子（平均・丸め）",
+      "detail": "部署ごとの平均給与は今週3回挑戦し、解けたのは collectingAndThen のヒントを見た1回だけでした。groupingBy の下流に averagingInt を置く形と、その結果を変換する形の区別がまだ曖昧です。",
+      "evidence": [
+        {
+          "kind": "memo",
+          "date": "2026-12-07",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-average-by-dept",
+          "note": "averagingInt の戻り値が Double で、Long に丸める方法がわからず模範解答を見た（理解度2）"
+        },
+        {
+          "kind": "memo",
+          "date": "2026-12-12",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-average-by-dept",
+          "note": "mapping と averaging の組み合わせで型エラーが取れず解けなかった。本人も「下流コレクタの入れ子がまだ苦手」と書いている"
+        }
+      ]
+    },
+    {
+      "title": "副作用のない集計への書き換えの判断",
+      "detail": "ループを Stream に書き換えるとき、最初は forEach で外の Map を更新する書き方を選んでいました。reduce・collect・toMap のどれを使うかを決める基準を練習する必要があります。",
+      "evidence": [
+        {
+          "kind": "memo",
+          "date": "2026-12-09",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-stream-refactor-loop",
+          "note": "reduce と collect のどちらを使うべきか判断できず、forEach で外の Map に入れた（ヒント3つ・理解度2）"
+        }
+      ]
+    }
+  ],
+  "nextWeek": {
+    "policy": "Collector の下流コレクタを1段→入れ子→結果の変換の順に積み上げ、部署ごとの平均給与をヒントなしで解ける状態を目指す。あわせて、ループを副作用のない集計に書き換える判断を練習する。Python と JavaScript は辞書・配列の集計で同じ考え方を確かめる程度にとどめる。1日3問、週21問。",
+    "suggestedProblems": [
+      {
+        "language": "java",
+        "title": "groupingBy の下流に averagingInt・summingInt を置いて集計する",
+        "difficulty": 2,
+        "tags": ["Stream API", "Collector"],
+        "purpose": "下流コレクタが1段の集計で、合計・平均・件数を使い分けられるようにする",
+        "gradingType": "function",
+        "estimatedMinutes": 15,
+        "count": 4
+      },
+      {
+        "language": "java",
+        "title": "collectingAndThen と mapping で集計結果を変換する",
+        "difficulty": 3,
+        "tags": ["Stream API", "Collector"],
+        "purpose": "平均を丸める・リストを不変にするなど、下流コレクタの結果を変換する入れ子を書けるようにする",
+        "gradingType": "function",
+        "estimatedMinutes": 20,
+        "count": 3
+      },
+      {
+        "language": "java",
+        "title": "toMap で重複キーをまとめ、並び順を指定する",
+        "difficulty": 3,
+        "tags": ["Stream API", "Collector"],
+        "purpose": "toMap の第3引数（衝突時の関数）と第4引数（Map の種類）を自分で選べるようにする",
+        "gradingType": "function",
+        "estimatedMinutes": 15,
+        "count": 3
+      },
+      {
+        "language": "java",
+        "title": "forEach で外の Map を更新するコードを collect に書き換える",
+        "difficulty": 3,
+        "tags": ["Stream API", "リファクタリング"],
+        "purpose": "副作用のある集計を見つけて、副作用のない書き方に直す手順を身につける",
+        "gradingType": "self",
+        "estimatedMinutes": 25,
+        "count": 3
+      },
+      {
+        "language": "java",
+        "title": "reduce と collect のどちらを使うかを選んで理由を書く",
+        "difficulty": 3,
+        "tags": ["Stream API", "リファクタリング"],
+        "purpose": "可変の入れ物に集めるなら collect、値を畳み込むなら reduce、という判断の基準を言葉にできるようにする",
+        "gradingType": "self",
+        "estimatedMinutes": 20,
+        "count": 2
+      },
+      {
+        "language": "java",
+        "title": "switch 式と record で分岐を書く",
+        "difficulty": 2,
+        "tags": ["switch 式", "record"],
+        "purpose": "今週初めて使った switch 式の yield を定着させる",
+        "gradingType": "function",
+        "estimatedMinutes": 15,
+        "count": 2
+      },
+      {
+        "language": "python",
+        "title": "辞書でキーごとに集計する（dict.get・defaultdict・Counter）",
+        "difficulty": 2,
+        "tags": ["辞書"],
+        "purpose": "Java の groupingBy と同じ集計を Python の3つの書き方で比べる",
+        "gradingType": "function",
+        "estimatedMinutes": 15,
+        "count": 2
+      },
+      {
+        "language": "javascript",
+        "title": "配列をキーごとにまとめて件数と合計を求める",
+        "difficulty": 2,
+        "tags": ["配列"],
+        "purpose": "reduce で集計する書き方を、Java の Collector と対応させて理解する",
+        "gradingType": "function",
+        "estimatedMinutes": 15,
+        "count": 2
+      }
+    ]
+  },
+  "decision": {
+    "status": "pending",
+    "decidedAt": null
+  },
+  "summary": "## 今週の振り返り\n\n5日間で13問に取り組み、目標（1日3問）を達成した日は3日でした。言語は Java が10問と中心で、理解度の平均は3.54です。10日（木）と13日（日）は記録がありませんでした。\n\n## 良かった点\n\n- **groupingBy と counting の基本形は身についています。** 単語の出現回数を数える問題は、2回目は7分・理解度5でした。\n- **つまずいた問題を解き直して仕上げています。** for 文の集計の書き換えは3回目で解き切り、前回のつまずきをメモに残して次に生かせていました。\n\n## 課題\n\n- **下流コレクタの入れ子。** 部署ごとの平均給与は3回挑戦して、ヒントなしでは解けていません。12日のメモにある「下流コレクタの入れ子がまだ苦手」がそのまま課題です。\n- **副作用のない集計への書き換え。** 最初に forEach で外の Map を更新する書き方を選んでいました。\n\n## 来週の方針\n\nCollector を「1段の集計 → 結果の変換 → 入れ子」の順に積み上げ、週の終わりに部署ごとの平均給与をヒントなしで解き直すのが目標です。提案は1日3問・週21問です。Python と JavaScript は同じ集計を別の言語で確かめる程度にしています。"
+}

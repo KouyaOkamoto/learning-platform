@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-08",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-average-by-dept",
+        "language": "java",
+        "title": "部署ごとの平均給与",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "Collector",
+          "record"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "solved",
+      "attempts": 2,
+      "durationSeconds": 1320,
+      "hintsUsed": 1,
+      "understanding": 3,
+      "files": [
+        {
+          "name": "Solution.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return null;\n    }\n}\n"
+        }
+      ],
+      "memo": "collectingAndThen で丸められた。ヒント1を見た",
+      "startedAt": "2026-12-08T11:38:00Z",
+      "finishedAt": "2026-12-08T12:00:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "python-dict-word-freq",
+        "language": "python",
+        "title": "最も多く出てくる単語",
+        "difficulty": 2,
+        "tags": [
+          "辞書",
+          "文字列"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "solved",
+      "attempts": 1,
+      "durationSeconds": 720,
+      "hintsUsed": 0,
+      "understanding": 4,
+      "files": [
+        {
+          "name": "solution.py",
+          "code": "def most_common_word(text):\n    ...\n"
+        }
+      ],
+      "memo": "",
+      "startedAt": "2026-12-08T12:18:00Z",
+      "finishedAt": "2026-12-08T12:30:00Z"
+    }
+  ],
+  "dailyCheck": {
+    "checkedAt": "2026-12-08T23:30:00+09:00",
+    "checkedBy": "claude-code",
+    "goalMet": false,
+    "comment": "2/3問。平均の問題を解き直せたのは良い流れです。"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-word-count",
+        "language": "java",
+        "title": "単語の出現回数を数える",
+        "difficulty": 2,
+        "tags": [
+          "Stream API",
+          "Collector"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "io",
+      "result": "solved",
+      "attempts": 2,
+      "durationSeconds": 420,
+      "hintsUsed": 0,
+      "understanding": 5,
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // ...\n    }\n}\n"
+        }
+      ],
+      "memo": "2回目はすぐ書けた",
+      "startedAt": "2026-12-12T00:53:00Z",
+      "finishedAt": "2026-12-12T01:00:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "python-dict-word-freq",
+        "language": "python",
+        "title": "最も多く出てくる単語",
+        "difficulty": 2,
+        "tags": [
+          "辞書",
+          "文字列"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "solved",
+      "attempts": 2,
+      "durationSeconds": 540,
+      "hintsUsed": 0,
+      "understanding": 4,
+      "files": [
+        {
+          "name": "solution.py",
+          "code": "def most_common_word(text):\n    ...\n"
+        }
+      ],
+      "memo": "Counter を使わずに dict.get で書いてみた",
+      "startedAt": "2026-12-12T01:21:00Z",
+      "finishedAt": "2026-12-12T01:30:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-refactor-loop",
+        "language": "java",
+        "title": "for 文の集計を Stream に書き換える",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "リファクタリング"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "self",
+      "result": "solved",
+      "attempts": 3,
+      "durationSeconds": 1200,
+      "hintsUsed": 0,
+      "understanding": 3,
+      "files": [
+        {
+          "name": "Report.java",
+          "code": "public class Report { /* ... */ }\n"
+        }
+      ],
+      "memo": "toMap の第3引数で Integer::sum を渡せた",
+      "startedAt": "2026-12-12T02:00:00Z",
+      "finishedAt": "2026-12-12T02:20:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-average-by-dept",
+        "language": "java",
+        "title": "部署ごとの平均給与",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "Collector",
+          "record"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "unsolved",
+      "attempts": 3,
+      "durationSeconds": 1800,
+      "hintsUsed": 2,
+      "understanding": 2,
+      "files": [
+        {
+          "name": "Solution.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return null;\n    }\n}\n"
+        }
+      ],
+      "memo": "groupingBy の中で mapping と averaging を組み合わせようとして型エラーが取れなかった。下流コレクタの入れ子がまだ苦手",
+      "startedAt": "2026-12-12T04:30:00Z",
+      "finishedAt": "2026-12-12T05:00:00Z"
+    }
+  ],
+  "dailyCheck": {
+    "checkedAt": "2026-12-12T23:30:00+09:00",
+    "checkedBy": "claude-code",
+    "goalMet": true,
+    "comment": "4問で目標達成。リファクタリングの問題を3回目で解き切りました。"
+  }
+}

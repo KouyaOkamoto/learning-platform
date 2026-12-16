@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-13",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [],
+  "dailyCheck": {
+    "checkedAt": "2026-12-13T23:30:00+09:00",
+    "checkedBy": "claude-code",
+    "goalMet": false,
+    "comment": "今日は記録がありません。明日から新しい週です。"
+  }
+}
