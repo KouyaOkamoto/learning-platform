@@ -6,7 +6,7 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 
 | パス | 中身 |
 | --- | --- |
-| `app/` | 静的サイト（開発ステップ3で作成） |
+| `app/` | 静的サイト（統合学習プラットフォーム＋道場） |
 | `packages/schema/` | 共通の JSON Schema、検証ロジック、記入例 |
 | `templates/problem-repo/` | 問題リポジトリのテンプレート |
 | `templates/progress-repo/` | 進捗管理リポジトリのテンプレート（ステップ5で作成） |
@@ -14,6 +14,14 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 | `docs/` | 設計メモ。構成と依存のルールは [docs/architecture.md](docs/architecture.md) |
 
 `templates/` 以下は、いずれ別のテンプレートリポジトリとして切り出す。それまではこのリポジトリのサブディレクトリとして管理する。
+
+## 開発
+
+```bash
+npm install
+npm run dev      # 開発サーバー
+npm run build    # app/dist に静的サイトを出力する
+```
 
 ## 検証
 

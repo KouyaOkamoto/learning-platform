@@ -7,11 +7,14 @@
     "node": ">=22"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "app"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present && node tools/test-templates.mjs",
     "validate": "node packages/schema/bin/validate.mjs",
-    "sync-templates": "node tools/sync-templates.mjs"
+    "sync-templates": "node tools/sync-templates.mjs",
+    "build": "npm run build -w @learning-platform/app",
+    "dev": "npm run dev -w @learning-platform/app"
   }
 }

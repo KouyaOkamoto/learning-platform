@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   test:
-    # スキーマの記入例、テンプレートの同期、テンプレートでの検証と解答チェック（Java・Python・gcc を使う）
+    # スキーマの記入例、アプリのテスト、テンプレートの同期・検証・解答チェック（Java・Python・gcc を使う）、アプリのビルド
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +19,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run build
