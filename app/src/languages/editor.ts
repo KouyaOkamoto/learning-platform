@@ -11,13 +11,3 @@ const EDITOR_LANGUAGES: Partial<Record<Language, () => Extension>> = {
 export function editorLanguage(language: Language): Extension {
   return EDITOR_LANGUAGES[language]?.() ?? [];
 }
-
-/** 解答ファイルの表示名（エディタの上に出す）。 */
-export const SOURCE_FILE_NAMES: Record<Language, string> = {
-  java: "Main.java",
-  python: "main.py",
-  javascript: "main.js",
-  c: "main.c",
-  cpp: "main.cpp",
-  csharp: "Program.cs",
-};

@@ -23,6 +23,29 @@ function formatParams(e) {
   return "";
 }
 
+// 言語ごとに使えるファイルの拡張子。
+export const FILE_EXTENSIONS = {
+  java: [".java"],
+  c: [".c", ".h"],
+  cpp: [".cpp", ".hpp", ".h"],
+  csharp: [".cs"],
+  python: [".py"],
+  javascript: [".js"],
+};
+
+// 標準入出力（io）の問題で、実行の入口になるファイル。null の言語は、すべてのファイルをまとめてビルドする。
+export const IO_ENTRY_FILES = {
+  java: "Main.java",
+  c: null,
+  cpp: null,
+  csharp: null,
+  python: "main.py",
+  javascript: "main.js",
+};
+
+// 関数呼び出し（function）の採点に対応している言語。
+export const FUNCTION_GRADING_LANGUAGES = ["java", "python", "javascript"];
+
 const basename = (path) => path.replace(/\\/g, "/").split("/").pop() ?? "";
 
 /**
@@ -63,6 +86,28 @@ export function checkRepoConsistency(manifest, problemsByPath, allPaths = new Se
   return errors;
 }
 
+function checkProblemFiles(p) {
+  const errors = [];
+  const exts = FILE_EXTENSIONS[p.language] ?? [];
+  const seen = new Set();
+  p.files.forEach((f, i) => {
+    if (!exts.some((e) => f.name.endsWith(e))) errors.push(`/files/${i}/name "${f.name}" must end with ${exts.join(" or ")} for ${p.language}`);
+    if (seen.has(f.name)) errors.push(`/files/${i}/name "${f.name}" is duplicated`);
+    seen.add(f.name);
+  });
+  const editable = p.files.filter((f) => !f.readOnly).map((f) => f.name);
+  if (editable.length === 0) errors.push("/files must have at least one file that is not readOnly");
+  const solved = p.solution.files.map((f) => f.name);
+  if (new Set(solved).size !== solved.length) errors.push("/solution/files names must be unique");
+  for (const name of editable) {
+    if (!solved.includes(name)) errors.push(`/solution/files is missing "${name}"`);
+  }
+  for (const name of solved) {
+    if (!editable.includes(name)) errors.push(`/solution/files "${name}" is not an editable file in /files`);
+  }
+  return errors;
+}
+
 const SEMANTIC_CHECKS = {
   problem(p, path) {
     const errors = [];
@@ -71,9 +116,17 @@ const SEMANTIC_CHECKS = {
       if (m[1] !== p.language) errors.push(`/language "${p.language}" does not match directory "${m[1]}"`);
       if (m[2] !== p.id) errors.push(`/id "${p.id}" does not match file name "${m[2]}.json"`);
     }
-    if (p.grading.type === "io") {
+    errors.push(...checkProblemFiles(p));
+    if (p.grading.type !== "self") {
       const names = p.grading.testCases.map((t) => t.name).filter(Boolean);
       if (new Set(names).size !== names.length) errors.push("/grading/testCases names must be unique");
+    }
+    if (p.grading.type === "io") {
+      const entry = IO_ENTRY_FILES[p.language];
+      if (entry && !p.files.some((f) => f.name === entry)) errors.push(`/files must include ${entry} for io grading`);
+    }
+    if (p.grading.type === "function" && !FUNCTION_GRADING_LANGUAGES.includes(p.language)) {
+      errors.push(`/grading function grading is not supported for ${p.language} yet (supported: ${FUNCTION_GRADING_LANGUAGES.join(", ")})`);
     }
     return errors;
   },

@@ -24,7 +24,12 @@
       "durationSeconds": 540,
       "hintsUsed": 1,
       "understanding": 4,
-      "code": "public class Main { /* ... */ }",
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "public class Main { /* ... */ }"
+        }
+      ],
       "memo": "15の倍数の判定順を最初間違えた",
       "startedAt": "2026-12-08T22:00:00+09:00",
       "finishedAt": "2026-12-08T21:39:00+09:00"
@@ -47,7 +52,12 @@
       "durationSeconds": 120,
       "hintsUsed": 0,
       "understanding": 5,
-      "code": "System.out.println(\"Hello, World\");",
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "System.out.println(\"Hello, World\");"
+        }
+      ],
       "memo": "",
       "finishedAt": "2026-12-08T21:45:00+09:00"
     }

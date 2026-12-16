@@ -46,10 +46,10 @@ problems/<language>/<id>.json # 1問1ファイル
 | `tags` | ○ | 分野を表す語の配列（10個まで、重複不可、各40文字以内）。既存の問題と同じ表記にそろえる |
 | `estimatedMinutes` | ○ | 目安時間（分）。1〜240 |
 | `statement` | ○ | 問題文（Markdown）。生の HTML は表示されない |
-| `starterCode` | ○ | 解答欄の初期コード。不要なら空文字 `""` |
+| `files` | ○ | エディタに開くファイルの配列（1〜10個）。「ファイル」を参照 |
 | `grading` | ○ | 採点方法。「採点方法」を参照 |
 | `hints` | ○ | ヒントの配列（10個まで）。先頭から1つずつ開示されるので、弱いヒントから順に並べる。不要なら `[]` |
-| `solution` | ○ | `{ "code": 模範解答, "explanation": 解説（任意） }` |
+| `solution` | ○ | `{ "files": 模範解答のファイル, "explanation": 解説（任意） }`。「ファイル」を参照 |
 | `source` | ○ | 作成元。下記 |
 
 `source` の中身:
@@ -68,9 +68,32 @@ problems/<language>/<id>.json # 1問1ファイル
 - 1問で身につけることは1つか2つに絞る。複数の論点があるなら問題を分ける。
 - 外部ライブラリ・ファイル・ネットワーク・スレッドを使わせない。道場ではブラウザ内で標準ライブラリだけを使って実行する。
 
+## ファイル
+
+エディタはファイルごとのタブで開く。複数のクラスやモジュールが連携する問題は、ファイルを分けて書く。
+
+```json
+"files": [
+  { "name": "Solution.java", "code": "public class Solution {\n    // ここに書く\n}\n" },
+  { "name": "Employee.java", "code": "public record Employee(String dept, long salary) { }\n", "readOnly": true }
+],
+"solution": {
+  "files": [
+    { "name": "Solution.java", "code": "（模範解答）" }
+  ],
+  "explanation": "（解説）"
+}
+```
+
+- `name` はファイル名だけ（フォルダは使わない）。拡張子は言語に合わせる: java `.java`、c `.c` `.h`、cpp `.cpp` `.hpp` `.h`、csharp `.cs`、python `.py`、javascript `.js`。
+- `code` は初期コード。空文字 `""` も可。
+- `readOnly: true` のファイルは、問題が用意した部品（データのクラス、使わせたいライブラリなど）。ユーザは読むだけで書き換えられない。少なくとも1つは書き換えられるファイルにする。
+- `solution.files` には、**書き換えられるファイルすべて**の模範解答を、同じ `name` で入れる。`readOnly` のファイルは入れない（そのまま使われる）。
+- Java では、`public` なクラスの名前とファイル名をそろえる（`public class Solution` は `Solution.java`）。`package` 宣言は書かない。
+
 ## 採点方法
 
-`grading.type` は次の2種類。
+`grading.type` は次の3種類。迷ったら `function` を使う。入力を読む決まり文句がなく、学ばせたいところに集中できる。
 
 ### `io`: 標準入出力のテストケースで自動採点する
 
@@ -91,16 +114,43 @@ problems/<language>/<id>.json # 1問1ファイル
 - `timeLimitMs` は省略可（100〜30000）。省略時は道場の既定値を使う。
 - 出力は、改行コード・各行末の空白・末尾の空行を無視して比べる。それ以外（大文字小文字、行の途中の空白、小数の桁数）は完全一致なので、問題文で出力形式を厳密に指定する。小数を出させるなら「小数点以下2桁で四捨五入」のように桁数を決める。
 - 出力が1つに決まらない問題（順序自由、複数解あり）は `io` にしない。
-- `starterCode` と `solution.code` は、次の形で書く。
+- ファイルは次の形で書く。
 
 | 言語 | 形 |
 | --- | --- |
-| java | `public class Main` に `main` を置く。`package` 宣言は書かない |
-| python | Python 3。`input()` または `sys.stdin` で読む |
-| javascript | Node.js。`require("fs").readFileSync(0, "utf8")` で標準入力を読む |
-| c | C17。標準ライブラリのみ |
-| cpp | C++17。標準ライブラリのみ |
-| csharp | `class Program` に `static void Main` を置く。.NET 8 |
+| java | `Main.java` の `public class Main` に `main` を置く。ほかのクラスは別のファイルに分けてよい |
+| python | Python 3。`main.py` から実行する。`input()` または `sys.stdin` で読む |
+| javascript | Node.js。`main.js` から実行する。`require("fs").readFileSync(0, "utf8")` で標準入力を読む |
+| c | C17。標準ライブラリのみ。`.c` のファイルをすべてまとめてビルドする |
+| cpp | C++17。標準ライブラリのみ。`.cpp` のファイルをすべてまとめてビルドする |
+| csharp | `class Program` に `static void Main` を置く。.NET 8。`.cs` のファイルをすべてまとめてビルドする |
+
+### `function`: 関数（メソッド）を呼び出して、戻り値で自動採点する
+
+ユーザは関数（Java ではメソッド）だけを書き、呼び出し側のコード（`main`）は道場が用意する。Java・Python・JavaScript で使える（C・C++・C# はまだ使えないので `io` にする）。
+
+```json
+"grading": {
+  "type": "function",
+  "testCases": [
+    { "name": "例1", "call": "Solution.evenSquares(List.of(5, 2, 3, 4))", "expected": "[4, 16]" },
+    { "name": "空のリスト", "call": "Solution.evenSquares(List.of())", "expected": "[]", "hidden": true }
+  ]
+}
+```
+
+- `call` は呼び出しの**1つの式**。戻り値のない（void の）関数は採点できないので、値を返す形にする。
+- `expected` は、戻り値を次の表示形式で文字列にしたもの。前後の空白だけ無視して、完全一致で比べる。
+
+| 言語 | `call` の書き方 | `expected` の表示形式 |
+| --- | --- | --- |
+| java | `Solution.method(...)` のようにクラス名から呼ぶ（static メソッドにする）。`java.util.*`・`java.util.function.*`・`java.util.stream.*` は import 済み | 文字列は `"Ann, Cy"`（ダブルクォート付き）、文字は `'a'`、`null`、配列と List・Set は `[1, 2]`、Map は `{"dev"=550, "ops"=1}`（キーと値も同じ規則）、Optional は `Optional[3]`・`Optional.empty`、それ以外は `String.valueOf` |
+| python | 関数名で呼ぶ（`most_common_word("b a")`）。すべての `.py` ファイルの名前が使える | `repr(戻り値)`。例: `('a', 2)`、`[1, 2]`、`{'a': 1}`、`'text'` |
+| javascript | 関数名で呼ぶ（`chunk([1, 2], 1)`）。ファイルは ES モジュールにして、関数を `export` する | `JSON.stringify(戻り値)`。例: `[[1,2],[3]]`、`"text"`、`{"a":1}`。`undefined` は `undefined` |
+
+- 順序が決まらない値（HashMap・HashSet、Python の set など）を返させない。Java なら TreeMap や List を返させ、問題文に順序を書く。
+- 小数を返させるときは、桁数がぶれないように問題文で丸め方を決めるか、整数や文字列で返させる。
+- テストケースの件数・`hidden`・`timeLimitMs` の決まりは `io` と同じ。
 
 ### `self`: 自己判定＋AIレビュー
 
@@ -187,12 +237,88 @@ node .dojo/tools/check-solutions.mjs
 ```
 
 - 1つ目は、すべての問題ファイルと manifest をスキーマで検証し、manifest と問題ファイルの対応を確かめる。`FAIL` の行に出る理由を読んで直す。
-- 2つ目は、`io` の問題の模範解答をテストケースで実際に動かし、期待出力と一致するかを確かめる。`FAIL` なら模範解答かテストケースのどちらかが間違っている。`UNCHECKED` はその言語の実行環境がないという意味で、失敗ではない（プッシュ後に GitHub Actions で確かめられる）。
+- 2つ目は、`io` と `function` の問題の模範解答をテストケースで実際に動かし、期待どおりかを確かめる。`FAIL` なら模範解答かテストケースのどちらかが間違っている。`UNCHECKED` はその言語の実行環境がないという意味で、失敗ではない（プッシュ後に GitHub Actions で確かめられる）。
 - プッシュすると GitHub Actions が同じ検証を実行する。
 
 ## 記入例
 
-自動採点の問題（`problems/java/java-sum-of-list.json`）:
+関数呼び出しで採点する、ファイルが2つの問題（`problems/java/java-stream-average-by-dept.json`）:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "java-stream-average-by-dept",
+  "language": "java",
+  "title": "部署ごとの平均給与",
+  "difficulty": 3,
+  "tags": [
+    "Stream API",
+    "Collector",
+    "record"
+  ],
+  "estimatedMinutes": 25,
+  "statement": "社員（`Employee`）のリストが与えられます。部署ごとの平均給与を求める `Solution.averageByDept` を書いてください。\n\n- 戻り値は `Map<String, Long>`。キーは部署名、値は平均給与（小数点以下は切り捨て）\n- 部署名の辞書順に並んだ Map を返す（`TreeMap` など）\n- `Employee` は別のファイル（`Employee.java`）にあります。タブで開いて中身を確かめてください。書き換えはできません\n\n## 制約\n\n- 社員は 0 人以上 1000 人以下\n- 給与は 1 以上 10000000 以下\n\n## 例\n\n```java\nSolution.averageByDept(List.of(\n    new Employee(\"dev\", 500), new Employee(\"sales\", 300),\n    new Employee(\"dev\", 600), new Employee(\"sales\", 400)))\n// => {\"dev\"=550, \"sales\"=350}\n```\n",
+  "files": [
+    {
+      "name": "Solution.java",
+      "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        // ここに書く\n        return null;\n    }\n}\n"
+    },
+    {
+      "name": "Employee.java",
+      "code": "/** 社員。部署名と給与を持つ。 */\npublic record Employee(String dept, long salary) { }\n",
+      "readOnly": true
+    }
+  ],
+  "grading": {
+    "type": "function",
+    "testCases": [
+      {
+        "name": "例1",
+        "call": "Solution.averageByDept(List.of(new Employee(\"dev\", 500), new Employee(\"sales\", 300), new Employee(\"dev\", 600), new Employee(\"sales\", 400)))",
+        "expected": "{\"dev\"=550, \"sales\"=350}"
+      },
+      {
+        "name": "切り捨て",
+        "call": "Solution.averageByDept(List.of(new Employee(\"ops\", 1), new Employee(\"ops\", 2)))",
+        "expected": "{\"ops\"=1}",
+        "hidden": true
+      },
+      {
+        "name": "大きい給与",
+        "call": "Solution.averageByDept(List.of(new Employee(\"hr\", 10000000), new Employee(\"hr\", 10000000), new Employee(\"hr\", 9999999)))",
+        "expected": "{\"hr\"=9999999}",
+        "hidden": true
+      },
+      {
+        "name": "社員なし",
+        "call": "Solution.averageByDept(List.of())",
+        "expected": "{}"
+      }
+    ]
+  },
+  "hints": [
+    "groupingBy の第2引数に TreeMap::new を渡すと、部署名の辞書順の Map になります。",
+    "averagingLong は Double を返します。collectingAndThen で (long) に変換できます。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "Solution.java",
+        "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return employees.stream()\n            .collect(Collectors.groupingBy(\n                Employee::dept,\n                TreeMap::new,\n                Collectors.collectingAndThen(Collectors.averagingLong(Employee::salary), a -> (long) Math.floor(a))));\n    }\n}\n"
+      }
+    ],
+    "explanation": "groupingBy(分類, Mapの作り方, 下流コレクタ) の3引数版を使います。collectingAndThen で、平均（Double）を切り捨てた long に変換しています。"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "下流コレクタ averagingLong とメソッド参照で集計する",
+    "basedOnReview": null
+  }
+}
+```
+
+標準入出力で採点する問題（`problems/java/java-sum-of-list.json`）:
 
 ```json
 {
@@ -204,7 +330,9 @@ node .dojo/tools/check-solutions.mjs
   "tags": ["ループ", "配列"],
   "estimatedMinutes": 10,
   "statement": "N 個の整数の合計を出力してください。\n\n## 入力\n\n1行目に N、2行目に N 個の整数が空白区切りで与えられます。\n\n## 出力\n\n合計を1行で出力してください。\n\n## 制約\n\n- 1 ≤ N ≤ 100\n- 各整数は -1000 以上 1000 以下\n\n## 例\n\n入力:\n\n```\n3\n1 2 3\n```\n\n出力:\n\n```\n6\n```\n",
-  "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // ここに書く\n    }\n}\n",
+  "files": [
+    { "name": "Main.java", "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // ここに書く\n    }\n}\n" }
+  ],
   "grading": {
     "type": "io",
     "testCases": [
@@ -214,7 +342,7 @@ node .dojo/tools/check-solutions.mjs
   },
   "hints": ["for 文で N 回読み、変数に足していきます。"],
   "solution": {
-    "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int sum = 0;\n        for (int i = 0; i < n; i++) sum += sc.nextInt();\n        System.out.println(sum);\n    }\n}\n",
+    "files": [{ "name": "Main.java", "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int sum = 0;\n        for (int i = 0; i < n; i++) sum += sc.nextInt();\n        System.out.println(sum);\n    }\n}\n" }],
     "explanation": "Scanner で N を読んでから、同じ回数だけ整数を読んで足します。"
   },
   "source": {

@@ -22,12 +22,22 @@
 
 JSON Schema だけでは書けない次の点は `src/checks.js` で検証する。このファイルは fs も Ajv も使わないので、道場アプリもそのまま使う。
 
-- **problem**: 置き場所 `problems/<language>/<id>.json` と中身の `language`・`id` が一致する。テストケース名が重複しない。
+- **problem**: 置き場所 `problems/<language>/<id>.json` と中身の `language`・`id` が一致する。テストケース名が重複しない。ファイル名が重複せず、拡張子が言語に合う。書き換えられるファイルが1つ以上あり、模範解答のファイルがそれと過不足なく一致する。`io` では入口のファイル（Java は `Main.java`、Python は `main.py`、JavaScript は `main.js`）がある。`function` は Java・Python・JavaScript だけ。
 - **manifest**: `path` が `problems/<language>/<id>.json` に一致する。`id` が重複しない。`--repo` 検証では、manifest と問題ファイルが1対1に対応し、写したタイトル・難易度・タグが一致することも確かめる。
 - **progress**: ファイル名と `date` が一致する。`startedAt` が `finishedAt` より後でない。問題リポジトリの問題には `commit` があり、`@standard`／`@local` の問題には `commit` がない。`dailyCheck.goalMet` が記録の件数と目標から計算した値と一致する。
 - **review**: ファイル名と `week` が一致する。`week` が実在する ISO 週で、`period` がその月曜〜日曜になっている。言語別の合計が `totalSolved` と一致する。根拠の日付が対象週に入っている。
 
 自動採点（`io`）の出力比較は `normalizeOutput` で行う。改行コードを LF にそろえ、各行末の空白と末尾の空行を無視し、それ以外は完全一致で比べる。道場の採点と問題リポジトリの解答チェックで同じ関数を使う。
+
+関数呼び出しの採点（`function`）は `src/harness.js` で行う。テストケースの `call`（1つの式）を道場が用意した呼び出し側のコード（ハーネス）から評価し、戻り値を次の表示形式で文字列にして、`expected` と比べる（前後の空白だけ無視）。
+
+| 言語 | 表示形式 | 呼び出しの書き方 |
+| --- | --- | --- |
+| java | `null`／文字列は `"…"`（改行などはエスケープ）／文字は `'…'`／配列・Collection は `[a, b]`／Map は `{k=v, …}`（中身も同じ規則）／Optional は `Optional[v]`・`Optional.empty`／それ以外は `String.valueOf` | `Solution.method(...)` のようにクラス名から呼ぶ。ハーネスは `java.util.*`・`java.util.function.*`・`java.util.stream.*` を import している |
+| python | `repr(戻り値)` | 関数名で呼ぶ。ハーネスはすべての `.py` ファイルから `import *` している |
+| javascript | `JSON.stringify(戻り値)`。`undefined` は `undefined` | 関数名で呼ぶ。ファイルは ES モジュールで、`export` した名前が使える |
+
+ハーネスはテストケースを1つずつ評価し、`@@DOJO@@<番号>\t<結果の Base64>` の1行を出す。例外は `!例外名: メッセージ` になる。ハーネスの形は既存の Java 道場（隠しテストから `Solution` のメソッドを呼ぶ形）に合わせた。
 
 ファイルサイズの上限は problem 256 KiB、manifest 1 MiB、progress 1 MiB、review 512 KiB。
 
@@ -35,6 +45,7 @@ JSON Schema だけでは書けない次の点は `src/checks.js` で検証する
 
 仕様書に書かれていない細部は、次のように決めた。変える場合はスキーマと記入例をあわせて直す。
 
+- **ファイル**: 問題は `files`（1〜10個）を持ち、エディタではタブで切り替える。`readOnly` のファイルは問題が用意した部品で、読むだけ。模範解答と進捗の記録には書き換えられるファイルだけを入れる。フォルダは使わない（ファイル名だけ）。
 - **言語の値**: `java` `c` `cpp` `csharp` `python` `javascript` の6つ。
 - **id**: 英小文字・数字・ハイフンで64文字以内。先頭と末尾はハイフン不可。言語をまたいでリポジトリ内で一意。
 - **問題の出どころ**: 進捗の記録では `repository` に `owner/repo` を書く。標準コースは `@standard`、画面で手動追加した問題は `@local` とする（標準コースの置き場所は未決事項のため、どちらにも対応できる形にした）。

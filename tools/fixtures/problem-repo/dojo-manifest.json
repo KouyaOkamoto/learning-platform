@@ -57,6 +57,17 @@
         "配列",
         "ループ"
       ]
+    },
+    {
+      "id": "javascript-array-chunk",
+      "language": "javascript",
+      "path": "problems/javascript/javascript-array-chunk.json",
+      "title": "配列を同じ長さに分ける",
+      "difficulty": 1,
+      "tags": [
+        "配列",
+        "ループ"
+      ]
     }
   ],
   "updatedAt": "2026-12-16T18:00:00+09:00"

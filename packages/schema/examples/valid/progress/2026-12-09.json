@@ -11,7 +11,9 @@
         "language": "java",
         "title": "Stream で集計する",
         "difficulty": 2,
-        "tags": ["Stream API"],
+        "tags": [
+          "Stream API"
+        ],
         "commit": null
       },
       "gradingType": "self",
@@ -20,7 +22,12 @@
       "durationSeconds": 1500,
       "hintsUsed": 2,
       "understanding": 2,
-      "code": "list.stream().collect(Collectors.groupingBy(...));",
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "list.stream().collect(Collectors.groupingBy(...));"
+        }
+      ],
       "memo": "groupingBy の第2引数がよくわからない",
       "finishedAt": "2026-12-09T22:00:00+09:00"
     }

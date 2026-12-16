@@ -10,7 +10,12 @@
   ],
   "estimatedMinutes": 10,
   "statement": "整数 `n` を標準入力から読み、1 から `n` までを1行ずつ出力してください。\n\n- 3の倍数は `Fizz`\n- 5の倍数は `Buzz`\n- 15の倍数は `FizzBuzz`\n",
-  "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // ここに書く\n    }\n}\n",
+  "files": [
+    {
+      "name": "Main.java",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // ここに書く\n    }\n}\n"
+    }
+  ],
   "grading": {
     "type": "io",
     "timeLimitMs": 2000,
@@ -33,7 +38,12 @@
     "15の倍数の判定を最初に書かないと、Fizz だけが出てしまいます。"
   ],
   "solution": {
-    "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        for (int i = 1; i <= n; i++) {\n            if (i % 15 == 0) System.out.println(\"FizzBuzz\");\n            else if (i % 3 == 0) System.out.println(\"Fizz\");\n            else if (i % 5 == 0) System.out.println(\"Buzz\");\n            else System.out.println(i);\n        }\n    }\n}\n",
+    "files": [
+      {
+        "name": "Main.java",
+        "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        for (int i = 1; i <= n; i++) {\n            if (i % 15 == 0) System.out.println(\"FizzBuzz\");\n            else if (i % 3 == 0) System.out.println(\"Fizz\");\n            else if (i % 5 == 0) System.out.println(\"Buzz\");\n            else System.out.println(i);\n        }\n    }\n}\n"
+      }
+    ],
     "explanation": "条件の重なり（15の倍数）を先に判定するのがポイントです。"
   },
   "source": {

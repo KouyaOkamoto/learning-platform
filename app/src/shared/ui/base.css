@@ -359,9 +359,85 @@ button.chip.active {
   border-radius: 6px;
   background: var(--accent-weak);
 }
-.editor-pane .main-editor {
+.editor-panel {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.editor-panel[hidden] {
+  display: none;
+}
+.editor-panel .main-editor {
+  flex: 1;
+  min-height: 0;
+}
+.editor-toolbar {
+  align-items: flex-end;
+}
+
+/* ファイルのタブ */
+.file-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.file-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  border-bottom-width: 2px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.file-tab:hover {
+  color: var(--text);
+}
+.file-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.file-tab-note {
+  font-size: 0.7rem;
+  font-weight: normal;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.file-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* 呼び出し例（function） */
+.call-examples {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.call-examples pre.code {
+  margin: 0.2rem 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.call-expected {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: center;
 }
 @media (max-width: 900px) {
   .problem-view {
@@ -436,6 +512,9 @@ body.modal-open {
   margin: 0;
   font-size: 1.1rem;
 }
+.compare-modal .file-tabs {
+  margin-bottom: -0.25rem;
+}
 .compare-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -465,7 +544,10 @@ body.modal-open {
   font-size: 0.95rem;
 }
 @media (max-width: 900px) {
-  .compare-grid {
+  .compare-modal .file-tabs {
+  margin-bottom: -0.25rem;
+}
+.compare-grid {
     grid-template-columns: 1fr;
     grid-auto-rows: minmax(300px, 1fr);
   }

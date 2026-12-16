@@ -12,7 +12,10 @@
         "language": "java",
         "title": "FizzBuzz",
         "difficulty": 1,
-        "tags": ["ループ", "条件分岐"],
+        "tags": [
+          "ループ",
+          "条件分岐"
+        ],
         "commit": "3f2a9c1e5b7d4e8a9c217d4e5f6a8b90c1d2e3f4"
       },
       "gradingType": "io",
@@ -21,7 +24,12 @@
       "durationSeconds": 540,
       "hintsUsed": 1,
       "understanding": 4,
-      "code": "public class Main { /* ... */ }",
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "public class Main { /* ... */ }"
+        }
+      ],
       "memo": "15の倍数の判定順を最初間違えた",
       "startedAt": "2026-12-08T21:30:00+09:00",
       "finishedAt": "2026-12-08T21:39:00+09:00"
@@ -33,7 +41,9 @@
         "language": "java",
         "title": "Hello, World",
         "difficulty": 1,
-        "tags": ["入門"],
+        "tags": [
+          "入門"
+        ],
         "commit": null
       },
       "gradingType": "self",
@@ -42,7 +52,12 @@
       "durationSeconds": 120,
       "hintsUsed": 0,
       "understanding": 5,
-      "code": "System.out.println(\"Hello, World\");",
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "System.out.println(\"Hello, World\");"
+        }
+      ],
       "memo": "",
       "finishedAt": "2026-12-08T21:45:00+09:00"
     }

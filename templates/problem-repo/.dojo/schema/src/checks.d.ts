@@ -2,6 +2,10 @@
 export type Kind = "problem" | "manifest" | "progress" | "review";
 export declare const KINDS: Kind[];
 export declare const SIZE_LIMITS: Record<Kind, number>;
+export type LanguageId = "java" | "c" | "cpp" | "csharp" | "python" | "javascript";
+export declare const FILE_EXTENSIONS: Record<LanguageId, string[]>;
+export declare const IO_ENTRY_FILES: Record<LanguageId, string | null>;
+export declare const FUNCTION_GRADING_LANGUAGES: LanguageId[];
 export interface AjvErrorLike {
   instancePath: string;
   message?: string;

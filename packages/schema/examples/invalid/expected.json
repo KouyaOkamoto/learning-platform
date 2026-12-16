@@ -39,6 +39,42 @@
     "reason": "置き場所の言語と中身の言語が違う",
     "expect": "does not match directory \"python\""
   },
+  "problem/solution-missing-file.json": {
+    "reason": "書き換えるファイルの模範解答がない",
+    "expect": "/solution/files is missing \"Solution.java\""
+  },
+  "problem/solution-readonly-file.json": {
+    "reason": "読み取り専用のファイルを模範解答に含めている",
+    "expect": "\"Employee.java\" is not an editable file"
+  },
+  "problem/wrong-extension.json": {
+    "reason": "Java の問題に .py のファイル",
+    "expect": "must end with .java"
+  },
+  "problem/duplicate-file.json": {
+    "reason": "ファイル名の重複",
+    "expect": "\"Solution.java\" is duplicated"
+  },
+  "problem/all-readonly.json": {
+    "reason": "書き換えられるファイルがない",
+    "expect": "at least one file that is not readOnly"
+  },
+  "problem/file-in-folder.json": {
+    "reason": "ファイル名にフォルダを含む",
+    "expect": "/files/1/name must match pattern"
+  },
+  "problem/io-without-entry.json": {
+    "reason": "Java の io なのに Main.java がない",
+    "expect": "must include Main.java"
+  },
+  "problem/function-unsupported-language.json": {
+    "reason": "関数呼び出しの採点に未対応の言語",
+    "expect": "function grading is not supported for c"
+  },
+  "problem/function-without-expected.json": {
+    "reason": "期待値のないテストケース",
+    "expect": "must have required property 'expected'"
+  },
   "manifest/path-traversal.json": {
     "reason": "パスに ../ を含む",
     "expect": "/problems/0/path must match pattern"

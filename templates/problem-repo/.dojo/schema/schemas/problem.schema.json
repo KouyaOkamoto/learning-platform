@@ -14,7 +14,7 @@
     "tags",
     "estimatedMinutes",
     "statement",
-    "starterCode",
+    "files",
     "grading",
     "hints",
     "solution",
@@ -39,14 +39,26 @@
       "minLength": 1,
       "maxLength": 20000
     },
-    "starterCode": {
-      "description": "初期コード。空文字も可。",
-      "type": "string",
-      "maxLength": 20000
+    "files": {
+      "description": "エディタに開くファイル（初期コード）。エディタではタブで切り替える。readOnly のファイルは読むだけで、解答には含めない。",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "code"],
+        "properties": {
+          "name": { "$ref": "#/$defs/fileName" },
+          "code": { "description": "初期コード。空文字も可。", "type": "string", "maxLength": 20000 },
+          "readOnly": { "description": "true なら書き換えられないファイル（問題が用意した部品など）。", "type": "boolean" }
+        }
+      }
     },
     "grading": {
       "oneOf": [
         { "$ref": "#/$defs/ioGrading" },
+        { "$ref": "#/$defs/functionGrading" },
         { "$ref": "#/$defs/selfGrading" }
       ]
     },
@@ -60,9 +72,23 @@
       "description": "模範解答",
       "type": "object",
       "additionalProperties": false,
-      "required": ["code"],
+      "required": ["files"],
       "properties": {
-        "code": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "files": {
+          "description": "書き換えられるファイル（readOnly でないもの）それぞれの模範解答。名前は files と同じにする。",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "code"],
+            "properties": {
+              "name": { "$ref": "#/$defs/fileName" },
+              "code": { "type": "string", "minLength": 1, "maxLength": 20000 }
+            }
+          }
+        },
         "explanation": { "type": "string", "maxLength": 10000 }
       }
     },
@@ -109,6 +135,11 @@
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^\\S(?:.*\\S)?$" }
     },
+    "fileName": {
+      "description": "ファイル名。フォルダは使わない。拡張子は言語に合わせる。",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}\\.(java|c|h|cpp|hpp|cs|py|js)$"
+    },
     "isoWeek": {
       "type": "string",
       "pattern": "^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$"
@@ -135,6 +166,44 @@
               "expectedOutput": { "type": "string", "maxLength": 100000 },
               "hidden": {
                 "description": "true なら解答画面に入出力を表示しない。",
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "functionGrading": {
+      "description": "関数（メソッド）を呼び出して、戻り値で自動採点する。呼び出し側のコード（main など）は道場が用意する。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "testCases"],
+      "properties": {
+        "type": { "const": "function" },
+        "timeLimitMs": { "type": "integer", "minimum": 100, "maximum": 30000 },
+        "testCases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["call", "expected"],
+            "properties": {
+              "name": { "type": "string", "maxLength": 100 },
+              "call": {
+                "description": "呼び出しの式（1つの式）。例: Solution.evenSquares(List.of(5, 2, 3, 4))",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "expected": {
+                "description": "戻り値を言語ごとの表示形式で文字列にしたもの。例: [4, 16]、\"Ann, Cy\"",
+                "type": "string",
+                "maxLength": 10000
+              },
+              "hidden": {
+                "description": "true なら解答画面に呼び出しと期待値を表示しない。",
                 "type": "boolean"
               }
             }

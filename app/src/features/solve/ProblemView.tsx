@@ -1,28 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { editorLanguage, SOURCE_FILE_NAMES } from "../../languages";
+import { editorLanguage } from "../../languages";
 import { Markdown } from "../../shared/markdown";
-import { CodeEditor, ConfirmButton, Difficulty } from "../../shared/ui";
+import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
 import type { CatalogItem } from "../problem-sources";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { SolutionCompare } from "./SolutionCompare";
+import { editableFiles, mergeDraft, modifiedFiles, starterFiles, type FileMap } from "./workspace";
 
 export function ProblemView({ item }: { item: CatalogItem }) {
   const { repo, problem: p } = item;
-  const [code, setCode] = useState(() => loadDraft(repo, p.id) ?? p.starterCode);
+  const [files, setFiles] = useState<FileMap>(() => mergeDraft(p, loadDraft(repo, p.id)));
+  const [active, setActive] = useState(() => editableFiles(p)[0]?.name ?? p.files[0]?.name ?? "");
   const [hintsShown, setHintsShown] = useState(0);
   const [checked, setChecked] = useState<boolean[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const language = useMemo(() => editorLanguage(p.language), [p.language]);
+  const modified = useMemo(() => modifiedFiles(p, files), [p, files]);
+  const setFile = (name: string, code: string) => setFiles((fs) => (fs[name] === code ? fs : { ...fs, [name]: code }));
 
   // 入力が止まってから保存する。ページを離れる・画面を切り替えるときは、待たずにすぐ保存する。
-  const latest = useRef({ code, dirty: false });
+  const latest = useRef({ files, dirty: false });
   useEffect(() => {
-    if (code === latest.current.code) return;
-    latest.current = { code, dirty: true };
+    if (files === latest.current.files) return;
+    latest.current = { files, dirty: true };
     const t = setTimeout(flush, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
+  }, [files]);
   useEffect(() => {
     window.addEventListener("pagehide", flush);
     return () => {
@@ -33,12 +37,13 @@ export function ProblemView({ item }: { item: CatalogItem }) {
   }, []);
   function flush() {
     if (!latest.current.dirty) return;
-    saveDraft(repo, p.id, latest.current.code);
+    saveDraft(repo, p.id, latest.current.files);
     latest.current.dirty = false;
   }
 
   const criteria = p.grading.type === "self" ? p.grading.reviewCriteria : [];
-  const examples = p.grading.type === "io" ? p.grading.testCases.filter((t) => !t.hidden) : [];
+  const ioExamples = p.grading.type === "io" ? p.grading.testCases.filter((t) => !t.hidden) : [];
+  const callExamples = p.grading.type === "function" ? p.grading.testCases.filter((t) => !t.hidden) : [];
 
   return (
     <article className="problem-view">
@@ -65,10 +70,29 @@ export function ProblemView({ item }: { item: CatalogItem }) {
           <Markdown source={p.statement} />
         </section>
 
-        {examples.length > 0 && (
+        {callExamples.length > 0 && (
+          <section className="card">
+            <h2>呼び出し例</h2>
+            <p className="small muted">戻り値は、この形の文字列にして比べます。</p>
+            <ul className="call-examples">
+              {callExamples.map((t, i) => (
+                <li key={i}>
+                  {t.name && <div className="small muted">{t.name}</div>}
+                  <pre className="code">{t.call}</pre>
+                  <div className="call-expected">
+                    <span className="small muted">戻り値</span>
+                    <pre className="code">{t.expected}</pre>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {ioExamples.length > 0 && (
           <section className="card">
             <h2>入出力例</h2>
-            {examples.map((t, i) => (
+            {ioExamples.map((t, i) => (
               <div key={i} className="example">
                 <div className="small muted">{t.name ?? `例${i + 1}`}</div>
                 <div className="example-io">
@@ -130,20 +154,26 @@ export function ProblemView({ item }: { item: CatalogItem }) {
 
       <section className="editor-pane card" aria-label="解答">
         <div className="editor-status small muted">
-          {p.grading.type === "io"
-            ? "ブラウザでの実行と自動採点は準備中です。入出力例と模範解答を見て自己判定してください。"
-            : "この問題は自己判定です。観点と模範解答を見て見直してください。"}
+          {p.grading.type === "self"
+            ? "この問題は自己判定です。観点と模範解答を見て見直してください。"
+            : "ブラウザでの実行と自動採点は準備中です。例と模範解答を見て自己判定してください。"}
         </div>
-        <div className="row spread wrap">
-          <span className="mono small">{SOURCE_FILE_NAMES[p.language]}</span>
+        <div className="row spread wrap editor-toolbar">
+          <FileTabs
+            files={p.files.map((f) => ({ name: f.name, readOnly: f.readOnly, modified: modified.has(f.name) }))}
+            active={active}
+            onSelect={setActive}
+            label="ファイル"
+            idPrefix="editor"
+          />
           <div className="row">
             <ConfirmButton
               label="初期コードに戻す"
-              question="書いたコードは消えます。"
+              question="すべてのファイルの書いたコードが消えます。"
               confirmLabel="戻す"
               className="secondary small"
               onConfirm={() => {
-                setCode(p.starterCode);
+                setFiles(starterFiles(p));
                 clearDraft(repo, p.id);
               }}
             />
@@ -152,15 +182,38 @@ export function ProblemView({ item }: { item: CatalogItem }) {
             </button>
           </div>
         </div>
-        <CodeEditor value={code} onChange={setCode} language={language} label="解答コード" className="main-editor" />
+        {/* ファイルごとにエディタを持ち、見えていないものは隠す（タブを切り替えても元に戻す履歴が残る） */}
+        {p.files.map((f) => (
+          <div
+            key={f.name}
+            role="tabpanel"
+            id={`editor-panel-${f.name}`}
+            aria-labelledby={`editor-tab-${f.name}`}
+            className="editor-panel"
+            hidden={f.name !== active}
+          >
+            {f.readOnly ? (
+              <CodeEditor value={f.code} language={language} readOnly label={`${f.name}（読み取り専用）`} className="main-editor" />
+            ) : (
+              <CodeEditor
+                value={files[f.name] ?? ""}
+                onChange={(code) => setFile(f.name, code)}
+                language={language}
+                label={f.name}
+                className="main-editor"
+              />
+            )}
+          </div>
+        ))}
       </section>
 
       <SolutionCompare
         open={compareOpen}
         onClose={() => setCompareOpen(false)}
         problem={p}
-        code={code}
-        onChange={setCode}
+        files={files}
+        onChange={setFile}
+        initialFile={p.files.find((f) => f.name === active && !f.readOnly) ? active : undefined}
         language={language}
       />
     </article>

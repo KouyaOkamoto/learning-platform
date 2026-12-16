@@ -161,7 +161,7 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 40 }
         },
         "purpose": { "description": "学習目的", "type": "string", "minLength": 1, "maxLength": 500 },
-        "gradingType": { "enum": ["io", "self"] },
+        "gradingType": { "enum": ["io", "function", "self"] },
         "estimatedMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
         "count": { "description": "同じ方針で作る問数", "type": "integer", "minimum": 1, "maximum": 10 }
       }

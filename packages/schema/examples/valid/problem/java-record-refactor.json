@@ -4,10 +4,18 @@
   "language": "java",
   "title": "DTOクラスを record に書き換える",
   "difficulty": 3,
-  "tags": ["record", "リファクタリング"],
+  "tags": [
+    "record",
+    "リファクタリング"
+  ],
   "estimatedMinutes": 20,
   "statement": "次の `Point` クラスを、同じ振る舞いのまま `record` に書き換えてください。`equals` と `hashCode` の挙動が変わらないことを説明できるようにしましょう。",
-  "starterCode": "public final class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) { this.x = x; this.y = y; }\n    public int getX() { return x; }\n    public int getY() { return y; }\n}\n",
+  "files": [
+    {
+      "name": "Point.java",
+      "code": "public final class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) { this.x = x; this.y = y; }\n    public int getX() { return x; }\n    public int getY() { return y; }\n}\n"
+    }
+  ],
   "grading": {
     "type": "self",
     "reviewCriteria": [
@@ -16,9 +24,16 @@
       "不要になった equals/hashCode/toString を手書きしていないか"
     ]
   },
-  "hints": ["record Point(int x, int y) {} の形になります。"],
+  "hints": [
+    "record Point(int x, int y) {} の形になります。"
+  ],
   "solution": {
-    "code": "public record Point(int x, int y) {}\n"
+    "files": [
+      {
+        "name": "Point.java",
+        "code": "public record Point(int x, int y) {}\n"
+      }
+    ]
   },
   "source": {
     "author": "claude-code",

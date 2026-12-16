@@ -10,7 +10,12 @@
   ],
   "estimatedMinutes": 15,
   "statement": "英単語が空白区切りで並んだ1行が与えられます。各単語の出現回数を、単語の辞書順に出力してください。Stream API の `groupingBy` と `counting` を使って書きましょう。\n\n## 入力\n\n英小文字の単語が1個以上、半角空白1つで区切られた1行。\n\n## 出力\n\n単語ごとに `単語 回数` を1行ずつ、単語の辞書順で出力してください。\n\n## 制約\n\n- 単語数は1以上1000以下\n- 各単語は1〜20文字の英小文字\n\n## 例\n\n入力:\n\n```\nb a b c a b\n```\n\n出力:\n\n```\na 2\nb 3\nc 1\n```\n",
-  "starterCode": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String line = sc.nextLine();\n        // ここに書く\n    }\n}\n",
+  "files": [
+    {
+      "name": "Main.java",
+      "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String line = sc.nextLine();\n        // ここに書く\n    }\n}\n"
+    }
+  ],
   "grading": {
     "type": "io",
     "testCases": [
@@ -38,7 +43,12 @@
     "Collectors.groupingBy(w -> w, TreeMap::new, Collectors.counting()) で辞書順の Map になります。"
   ],
   "solution": {
-    "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String line = sc.nextLine();\n        Map<String, Long> counts = Arrays.stream(line.trim().split(\" \"))\n            .collect(Collectors.groupingBy(w -> w, TreeMap::new, Collectors.counting()));\n        counts.forEach((w, c) -> System.out.println(w + \" \" + c));\n    }\n}\n",
+    "files": [
+      {
+        "name": "Main.java",
+        "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String line = sc.nextLine();\n        Map<String, Long> counts = Arrays.stream(line.trim().split(\" \"))\n            .collect(Collectors.groupingBy(w -> w, TreeMap::new, Collectors.counting()));\n        counts.forEach((w, c) -> System.out.println(w + \" \" + c));\n    }\n}\n"
+      }
+    ],
     "explanation": "groupingBy の第2引数に TreeMap::new を渡すと、キーの辞書順で並んだ Map が得られます。第3引数の counting() が下流コレクタです。"
   },
   "source": {

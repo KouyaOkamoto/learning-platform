@@ -10,7 +10,12 @@
   ],
   "estimatedMinutes": 20,
   "statement": "次のメソッドは、注文の一覧から「金額が1000以上の注文の、顧客ごとの件数」を求めています。同じ結果を返すように Stream API で書き換えてください。\n\n書き換えたあと、元の for 文と比べて読みやすくなった点と、逆にわかりにくくなった点を1つずつメモに書きましょう。\n",
-  "starterCode": "import java.util.*;\n\nrecord Order(String customer, int amount) {}\n\nclass Report {\n    static Map<String, Integer> countLargeOrders(List<Order> orders) {\n        Map<String, Integer> result = new HashMap<>();\n        for (Order o : orders) {\n            if (o.amount() >= 1000) {\n                result.put(o.customer(), result.getOrDefault(o.customer(), 0) + 1);\n            }\n        }\n        return result;\n    }\n}\n",
+  "files": [
+    {
+      "name": "Main.java",
+      "code": "import java.util.*;\n\nrecord Order(String customer, int amount) {}\n\nclass Report {\n    static Map<String, Integer> countLargeOrders(List<Order> orders) {\n        Map<String, Integer> result = new HashMap<>();\n        for (Order o : orders) {\n            if (o.amount() >= 1000) {\n                result.put(o.customer(), result.getOrDefault(o.customer(), 0) + 1);\n            }\n        }\n        return result;\n    }\n}\n"
+    }
+  ],
   "grading": {
     "type": "self",
     "reviewCriteria": [
@@ -25,7 +30,12 @@
     "counting() は Long を返します。Integer が必要なら summingInt(o -> 1) か collectingAndThen を使います。"
   ],
   "solution": {
-    "code": "static Map<String, Integer> countLargeOrders(List<Order> orders) {\n    return orders.stream()\n        .filter(o -> o.amount() >= 1000)\n        .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(o -> 1)));\n}\n",
+    "files": [
+      {
+        "name": "Main.java",
+        "code": "static Map<String, Integer> countLargeOrders(List<Order> orders) {\n    return orders.stream()\n        .filter(o -> o.amount() >= 1000)\n        .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(o -> 1)));\n}\n"
+      }
+    ],
     "explanation": "summingInt(o -> 1) を使うと、件数を Integer のまま数えられます。"
   },
   "source": {

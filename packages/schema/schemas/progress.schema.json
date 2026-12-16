@@ -85,13 +85,13 @@
         "durationSeconds",
         "hintsUsed",
         "understanding",
-        "code",
+        "files",
         "memo",
         "finishedAt"
       ],
       "properties": {
         "problem": { "$ref": "#/$defs/problemRef" },
-        "gradingType": { "enum": ["io", "self"] },
+        "gradingType": { "enum": ["io", "function", "self"] },
         "result": {
           "description": "solved: 正解／できた、partial: 一部できた、unsolved: できなかった",
           "enum": ["solved", "partial", "unsolved"]
@@ -100,7 +100,20 @@
         "durationSeconds": { "description": "所要時間（秒）", "type": "integer", "minimum": 0, "maximum": 86400 },
         "hintsUsed": { "description": "開示したヒント数", "type": "integer", "minimum": 0, "maximum": 10 },
         "understanding": { "description": "理解度の自己評価（1〜5）", "type": "integer", "minimum": 1, "maximum": 5 },
-        "code": { "description": "提出コード", "type": "string", "maxLength": 50000 },
+        "files": {
+          "description": "提出コード。書き換えられるファイルだけ（readOnly のファイルは含めない）。",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "code"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}\\.(java|c|h|cpp|hpp|cs|py|js)$" },
+              "code": { "type": "string", "maxLength": 50000 }
+            }
+          }
+        },
         "memo": { "type": "string", "maxLength": 5000 },
         "startedAt": { "type": "string", "format": "date-time" },
         "finishedAt": { "type": "string", "format": "date-time" }
