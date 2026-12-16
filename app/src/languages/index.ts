@@ -19,3 +19,5 @@ export const LANGUAGES: LanguageConfig[] = [
 export function getLanguage(id: string | undefined): LanguageConfig | undefined {
   return LANGUAGES.find((l) => l.id === id);
 }
+
+export { editorLanguage, SOURCE_FILE_NAMES } from "./editor";

@@ -41,6 +41,7 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
 
 - **ルーティング**: ハッシュ方式（`#/dojo/java`）。サーバー側の設定なしで、どの URL の下に置いても動く。出力は相対パス（`base: "./"`）。
 - **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。
+- **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
 - **検証**: `scripts/gen-validation.mjs` がスキーマから検証関数（Ajv standalone）と TypeScript の型を `src/shared/validation/generated/` に生成する（コミットしない）。`dev`・`build`・`test` の前に自動で実行される。
 - **保存先**: 設定・登録リポジトリ・解答の下書きは localStorage、取り込んだ問題は IndexedDB。どちらも使えなければメモリに置き、画面で知らせる。
 - **問題の取り込み**: 既定ブランチの最新コミットを固定してから manifest と問題を取得する。前回取り込んだコミットがあれば compare API で変わったファイルだけを取り直す。起動時は、前回の確認から10分以上たったリポジトリだけ更新を確かめる。
