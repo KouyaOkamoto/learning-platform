@@ -39,6 +39,8 @@ packages/schema/
 
 TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけで、どこにでも置ける。
 
+- **公開**: main に入ると `.github/workflows/pages.yml` が本番ビルドを GitHub Pages に置く（Settings → Pages の Source は「GitHub Actions」）。
+
 - **ルーティング**: ハッシュ方式（`#/dojo/java`）。サーバー側の設定なしで、どの URL の下に置いても動く。出力は相対パス（`base: "./"`）。
 - **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。
 - **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
