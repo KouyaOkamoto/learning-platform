@@ -5,6 +5,7 @@
 | 入口 | 用途 |
 | --- | --- |
 | `@learning-platform/schema` | 整合性チェック（`src/checks.js`）。ブラウザでも使える |
+| `@learning-platform/schema/stats` | 進捗の集計（`src/stats.js`）。週次総評の `stats` と ISO 週の計算。ブラウザでも使える |
 | `@learning-platform/schema/node` | Node 用の検証器（`src/node.js`）。Ajv を実行時にコンパイルする |
 | `@learning-platform/schema/schemas/*` | スキーマ本体 |
 | `bin/validate.mjs` | CLI |
@@ -62,3 +63,13 @@ JSON Schema だけでは書けない次の点は `src/checks.js` で検証する
 ```bash
 npm test
 ```
+
+## 進捗の集計
+
+週次総評の `stats` は `src/stats.js` の `computeWeekStats` で計算する。進捗管理リポジトリの検証（`.dojo/tools/progress.mjs check`）は、総評に書かれた `stats` がこの計算と一致するかを確かめる。統合学習プラットフォームの集計も同じ関数を使う。
+
+- `totalSolved` は記録の件数。解けたかどうかに関係なく、解き直しも1件ずつ数える。
+- `activeDays` は記録が1件以上ある日数。
+- `byLanguage`・`byTag` は記録の件数で、0件のものは含めない。1件の記録は、持っているタグをそれぞれ1回ずつ数える。
+- `averageUnderstanding` は理解度の平均を小数第2位までに丸めたもの。記録がなければ `null`。比べるときは ±0.01 まで許す。
+- 記録は `repository|id|finishedAt` で見分ける（`entryKey`）。道場のプッシュでの重複除去と、記録が書き換えられていないかの検査で同じキーを使う。

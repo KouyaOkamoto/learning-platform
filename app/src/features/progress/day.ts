@@ -1,5 +1,6 @@
 // 進捗ファイル（progress/YYYY-MM-DD.json）を作るための純粋な関数。
 import { validateData, type DailyProgress, type ProgressEntry } from "../../shared/validation";
+import { entryKey } from "@learning-platform/schema/stats";
 
 export const MAX_ENTRIES_PER_DAY = 100;
 
@@ -24,10 +25,11 @@ export function progressPath(date: string): string {
   return `progress/${date}.json`;
 }
 
-/** 記録を見分けるキー。同じ問題を解き直しても、終えた時刻で区別する。 */
-export function entryKey(e: ProgressEntry): string {
-  return `${e.problem.repository}|${e.problem.id}|${e.finishedAt}`;
-}
+/**
+ * 記録を見分けるキー。同じ問題を解き直しても、終えた時刻で区別する。
+ * 進捗管理リポジトリの検証（記録が書き換えられていないか）と同じ規則を使う。
+ */
+export { entryKey };
 
 export class MergeError extends Error {}
 

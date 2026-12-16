@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-14",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-average-by-dept",
+        "language": "java",
+        "title": "部署ごとの平均給与",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "Collector",
+          "record"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "solved",
+      "attempts": 4,
+      "durationSeconds": 900,
+      "hintsUsed": 0,
+      "understanding": 4,
+      "files": [
+        {
+          "name": "Solution.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return null;\n    }\n}\n"
+        }
+      ],
+      "memo": "mapping を挟まずに averagingInt を下流に置けばよいと気づいた",
+      "startedAt": "2026-12-14T11:45:00Z",
+      "finishedAt": "2026-12-14T12:00:00Z"
+    }
+  ],
+  "dailyCheck": null
+}

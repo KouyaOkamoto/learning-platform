@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:useclaude-dojo:schema:review",
+  "title": "Weekly review",
+  "description": "進捗管理リポジトリの reviews/YYYY-Www.json（ISO週）。AIが週1回書き、decision だけを統合学習プラットフォームが書く。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "week",
+    "period",
+    "generatedBy",
+    "generatedAt",
+    "stats",
+    "strengths",
+    "weaknesses",
+    "nextWeek",
+    "decision",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "week": {
+      "description": "ISO週。ファイル名と一致させる。",
+      "$ref": "#/$defs/isoWeek"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "timezone"],
+      "properties": {
+        "start": { "description": "月曜日", "type": "string", "format": "date" },
+        "end": { "description": "日曜日", "type": "string", "format": "date" },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "generatedBy": { "description": "総評を書いたAIの名前", "type": "string", "minLength": 1, "maxLength": 60 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["totalSolved", "activeDays", "byLanguage", "byTag", "averageUnderstanding"],
+      "properties": {
+        "totalSolved": { "description": "その週の解答数（記録の件数）", "type": "integer", "minimum": 0 },
+        "activeDays": { "description": "1問以上解いた日数", "type": "integer", "minimum": 0, "maximum": 7 },
+        "byLanguage": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/language" },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "byTag": {
+          "type": "object",
+          "propertyNames": { "minLength": 1, "maxLength": 40 },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "averageUnderstanding": {
+          "description": "理解度の平均（1〜5）。解答がなければ null。",
+          "oneOf": [{ "type": "number", "minimum": 1, "maximum": 5 }, { "type": "null" }]
+        }
+      }
+    },
+    "strengths": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "detail"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "detail": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "evidence": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/evidence" } }
+        }
+      }
+    },
+    "weaknesses": {
+      "description": "弱み。根拠（evidence）を必ず1件以上示す。",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "detail", "evidence"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "detail": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "evidence": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/evidence" } }
+        }
+      }
+    },
+    "nextWeek": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "suggestedProblems"],
+      "properties": {
+        "policy": { "description": "次週の方針", "type": "string", "minLength": 1, "maxLength": 2000 },
+        "suggestedProblems": {
+          "description": "提案問題。そのまま問題作成AIへの指示に渡せる形にする。週30問程度が目安。",
+          "type": "array",
+          "maxItems": 40,
+          "items": { "$ref": "#/$defs/suggestedProblem" }
+        }
+      }
+    },
+    "decision": {
+      "description": "ユーザの採否。AIは pending で書き、画面から更新する。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "decidedAt"],
+      "properties": {
+        "status": {
+          "description": "pending: 未決定、accepted: 提案通りに進める、customized: 自分でカスタマイズする",
+          "enum": ["pending", "accepted", "customized"]
+        },
+        "decidedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "note": { "description": "カスタマイズの内容など", "type": "string", "maxLength": 2000 }
+      },
+      "if": { "properties": { "status": { "const": "pending" } } },
+      "then": { "properties": { "decidedAt": { "type": "null" } } },
+      "else": { "properties": { "decidedAt": { "type": "string" } } }
+    },
+    "summary": { "description": "総評本文（Markdown）", "type": "string", "minLength": 1, "maxLength": 20000 }
+  },
+  "$defs": {
+    "isoWeek": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["java", "c", "cpp", "csharp", "python", "javascript"]
+    },
+    "evidence": {
+      "description": "根拠になった問題やメモ。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "date", "repository", "problemId", "note"],
+      "properties": {
+        "kind": { "enum": ["problem", "memo"] },
+        "date": { "description": "記録がある進捗ファイルの日付", "type": "string", "format": "date" },
+        "repository": {
+          "type": "string",
+          "pattern": "^(@standard|@local|[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100})$"
+        },
+        "problemId": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$" },
+        "note": { "description": "その記録から何が読み取れるか", "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "suggestedProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "title", "difficulty", "tags", "purpose", "gradingType"],
+      "properties": {
+        "language": { "$ref": "#/$defs/language" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+        },
+        "purpose": { "description": "学習目的", "type": "string", "minLength": 1, "maxLength": 500 },
+        "gradingType": { "enum": ["io", "function", "self"] },
+        "estimatedMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "count": { "description": "同じ方針で作る問数", "type": "integer", "minimum": 1, "maximum": 10 }
+      }
+    }
+  }
+}

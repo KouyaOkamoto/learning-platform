@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-07",
+  "timezone": "Asia/Tokyo",
+  "dailyGoal": 3,
+  "entries": [
+    {
+      "problem": {
+        "repository": "@standard",
+        "id": "java-hello",
+        "language": "java",
+        "title": "Hello, World",
+        "difficulty": 1,
+        "tags": [
+          "入門"
+        ],
+        "commit": null
+      },
+      "gradingType": "self",
+      "result": "solved",
+      "attempts": 1,
+      "durationSeconds": 180,
+      "hintsUsed": 0,
+      "understanding": 5,
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "public class Main { public static void main(String[] a) { System.out.println(\"Hello, World\"); } }\n"
+        }
+      ],
+      "memo": "",
+      "startedAt": "2026-12-07T11:07:00Z",
+      "finishedAt": "2026-12-07T11:10:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-word-count",
+        "language": "java",
+        "title": "単語の出現回数を数える",
+        "difficulty": 2,
+        "tags": [
+          "Stream API",
+          "Collector"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "io",
+      "result": "solved",
+      "attempts": 1,
+      "durationSeconds": 1080,
+      "hintsUsed": 0,
+      "understanding": 4,
+      "files": [
+        {
+          "name": "Main.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // ...\n    }\n}\n"
+        }
+      ],
+      "memo": "groupingBy と counting の組み合わせは覚えていた",
+      "startedAt": "2026-12-07T11:22:00Z",
+      "finishedAt": "2026-12-07T11:40:00Z"
+    },
+    {
+      "problem": {
+        "repository": "example-user/dojo-problems",
+        "id": "java-stream-average-by-dept",
+        "language": "java",
+        "title": "部署ごとの平均給与",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "Collector",
+          "record"
+        ],
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "gradingType": "function",
+      "result": "partial",
+      "attempts": 1,
+      "durationSeconds": 2100,
+      "hintsUsed": 2,
+      "understanding": 2,
+      "files": [
+        {
+          "name": "Solution.java",
+          "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return null;\n    }\n}\n"
+        }
+      ],
+      "memo": "averagingInt の戻り値が Double で、Long に丸める方法がわからず模範解答を見た",
+      "startedAt": "2026-12-07T11:50:00Z",
+      "finishedAt": "2026-12-07T12:25:00Z"
+    }
+  ],
+  "dailyCheck": {
+    "checkedAt": "2026-12-07T23:30:00+09:00",
+    "checkedBy": "claude-code",
+    "goalMet": true,
+    "comment": "初日から目標達成。平均の問題は明日もう一度やってみましょう。"
+  }
+}

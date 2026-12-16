@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkgDir = join(root, "packages", "schema");
-const TEMPLATES = ["problem-repo"]; // progress-repo はステップ5で追加する
+const TEMPLATES = ["problem-repo", "progress-repo"];
 const COPIED = ["schemas", "src", "bin"];
 
 /** テンプレートに置く package.json。依存はインストール済みの版に固定する。 */

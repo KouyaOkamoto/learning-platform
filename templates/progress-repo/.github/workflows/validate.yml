@@ -1,0 +1,30 @@
+name: validate
+
+# 道場の画面とAIのプッシュのたびに、進捗ファイルと総評を検証する。
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 前の版と比べて、記録が消えたり書き換えられたりしていないかを確かめるため
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix .dojo/schema --no-audit --no-fund
+      - name: Validate progress and reviews
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node .dojo/tools/progress.mjs check --base "$BEFORE"
+          else
+            node .dojo/tools/progress.mjs check
+          fi
