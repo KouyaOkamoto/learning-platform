@@ -1,6 +1,13 @@
 import { Link, useParams } from "react-router-dom";
 import { getLanguage, LANGUAGES } from "../languages";
-import { RepositoryManager, useCatalogItem, useProblemCatalog, useProblemSources } from "../features/problem-sources";
+import {
+  findNeighbors,
+  RepositoryManager,
+  useCatalogItem,
+  useProblemCatalog,
+  useProblemSources,
+  type CatalogItem,
+} from "../features/problem-sources";
 import { ProblemList } from "../features/problems";
 import { TokenSettings } from "../features/settings";
 import { ProblemView } from "../features/solve";
@@ -57,6 +64,7 @@ export function ProblemPage() {
   const { language, owner, repo, id } = useParams();
   const lang = getLanguage(language);
   const item = useCatalogItem(`${owner}/${repo}`, id ?? "");
+  const catalog = useProblemCatalog(lang?.id ?? "java");
   const { ready } = useProblemSources();
   if (!lang || !lang.available) return <NotFoundPage />;
   if (!ready) return <p className="muted">読み込み中…</p>;
@@ -70,12 +78,47 @@ export function ProblemPage() {
   }
   return (
     <div className="stack">
-      <Link to={`/dojo/${lang.id}`} className="small">
-        ← {lang.name}道場の問題一覧
-      </Link>
+      <ProblemNav catalog={catalog} item={item} langId={lang.id} langName={lang.name} placement="top" />
       {/* 問題が変わったら解答欄などの状態を作り直す */}
-      <ProblemView key={`${item.repo}/${item.problem.id}`} item={item} />
+      <ProblemView
+        key={`${item.repo}/${item.problem.id}`}
+        item={item}
+        footer={<ProblemNav catalog={catalog} item={item} langId={lang.id} langName={lang.name} placement="bottom" />}
+      />
     </div>
+  );
+}
+
+/** 一覧へ戻る・次の問題へ進むリンク。順番は問題一覧と同じ。 */
+function ProblemNav({
+  catalog,
+  item,
+  langId,
+  langName,
+  placement,
+}: {
+  catalog: CatalogItem[];
+  item: CatalogItem;
+  langId: string;
+  langName: string;
+  placement: "top" | "bottom";
+}) {
+  const { index, total, next } = findNeighbors(catalog, item.repo, item.problem.id);
+  const href = (c: CatalogItem) => `/dojo/${langId}/${c.repo}/${c.problem.id}`;
+  return (
+    <nav className={`problem-nav problem-nav-${placement}`} aria-label={placement === "top" ? "問題の移動" : "問題の移動（下）"}>
+      <Link to={`/dojo/${langId}`} className={placement === "top" ? "small" : "button secondary"}>
+        ← {placement === "top" ? `${langName}道場の問題一覧` : "一覧へ"}
+      </Link>
+      {index >= 0 && <span className="small muted">{index + 1} / {total} 問</span>}
+      {next ? (
+        <Link to={href(next)} className={placement === "top" ? "small" : "button"} title={next.problem.title}>
+          次の問題{placement === "bottom" && <span className="problem-nav-title">: {next.problem.title}</span>} →
+        </Link>
+      ) : (
+        <span className="small muted">最後の問題です</span>
+      )}
+    </nav>
   );
 }
 

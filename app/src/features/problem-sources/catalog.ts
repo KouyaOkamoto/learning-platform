@@ -29,3 +29,14 @@ export function useCatalogItem(repo: string, id: string): CatalogItem | undefine
     return state?.cache && problem ? { repo: state.repo, commit: state.cache.commit, problem } : undefined;
   }, [repos, repo, id]);
 }
+
+/** 一覧での前後の問題（一覧と同じ順: 登録したリポジトリの順、その中は manifest の順）。 */
+export function findNeighbors(
+  catalog: CatalogItem[],
+  repo: string,
+  id: string,
+): { index: number; total: number; prev?: CatalogItem; next?: CatalogItem } {
+  const index = catalog.findIndex((c) => c.repo === repo && c.problem.id === id);
+  if (index < 0) return { index, total: catalog.length };
+  return { index, total: catalog.length, prev: catalog[index - 1], next: catalog[index + 1] };
+}

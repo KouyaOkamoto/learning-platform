@@ -592,3 +592,23 @@ pre.code {
   padding: 0.35rem 1rem;
   font-size: 0.85rem;
 }
+
+/* 問題の移動（一覧へ・次の問題） */
+.problem-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.problem-nav-bottom {
+  padding-top: 0.25rem;
+}
+.problem-nav-bottom .button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.problem-nav-title {
+  font-weight: normal;
+}

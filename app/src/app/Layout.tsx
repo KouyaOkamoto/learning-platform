@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, ScrollRestoration } from "react-router-dom";
 import { LANGUAGES } from "../languages";
 import { IS_DEMO } from "../shared/github";
 
@@ -22,6 +22,8 @@ export function Layout() {
       <main className="content">
         <Outlet />
       </main>
+      {/* 画面を移ったら先頭から表示する（戻るボタンでは元の位置に戻す） */}
+      <ScrollRestoration />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { editorLanguage } from "../../languages";
 import { Markdown } from "../../shared/markdown";
 import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
@@ -7,7 +7,8 @@ import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { SolutionCompare } from "./SolutionCompare";
 import { editableFiles, mergeDraft, modifiedFiles, starterFiles, type FileMap } from "./workspace";
 
-export function ProblemView({ item }: { item: CatalogItem }) {
+/** footer: 問題の欄の一番下に出すもの（次の問題へのリンクなど。画面の移り方は呼び出し側が決める）。 */
+export function ProblemView({ item, footer }: { item: CatalogItem; footer?: ReactNode }) {
   const { repo, problem: p } = item;
   const [files, setFiles] = useState<FileMap>(() => mergeDraft(p, loadDraft(repo, p.id)));
   const [active, setActive] = useState(() => editableFiles(p)[0]?.name ?? p.files[0]?.name ?? "");
@@ -150,6 +151,8 @@ export function ProblemView({ item }: { item: CatalogItem }) {
             </ul>
           </section>
         )}
+
+        {footer}
       </div>
 
       <section className="editor-pane card" aria-label="解答">
