@@ -12,6 +12,7 @@ learning-platform/
 ├── templates/
 │   ├── problem-repo/       # 問題リポジトリのテンプレート（ステップ2）
 │   └── progress-repo/      # 進捗管理リポジトリのテンプレート（ステップ5）
+├── tools/                  # テンプレートの同期・検査スクリプトと、その記入例
 └── docs/                   # 設計メモ
 ```
 
@@ -79,4 +80,4 @@ app/src/
 
 ## templates
 
-切り出し先のリポジトリの最上位と同じ形で置く。切り出すときは、`packages/schema` の `schemas/`・`src/`・`bin/` を各テンプレートにコピーする。テンプレート側でスキーマを独自に変更しない。
+切り出し先のリポジトリの最上位と同じ形で置く。`packages/schema` の `schemas/`・`src/`・`bin/` は `tools/sync-templates.mjs` で各テンプレートの `.dojo/schema/` にコピーし、`npm test` でずれがないことを確かめる。テンプレート側でスキーマを独自に変更しない。

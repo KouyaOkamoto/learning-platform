@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "c-reverse-array",
+  "language": "c",
+  "title": "配列を逆順に出力する",
+  "difficulty": 1,
+  "tags": [
+    "配列",
+    "ループ"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "N 個の整数を読み、逆順に空白区切りで1行に出力してください。\n\n## 入力\n\n1行目に N、2行目に N 個の整数。\n\n## 出力\n\n逆順にした整数を半角空白1つで区切って1行で出力してください。\n\n## 制約\n\n- 1 ≤ N ≤ 100\n\n## 例\n\n入力:\n\n```\n3\n1 2 3\n```\n\n出力:\n\n```\n3 2 1\n```\n",
+  "starterCode": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    /* ここに書く */\n    return 0;\n}\n",
+  "grading": {
+    "type": "io",
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "3\n1 2 3\n",
+        "expectedOutput": "3 2 1\n"
+      },
+      {
+        "name": "1要素",
+        "input": "1\n42\n",
+        "expectedOutput": "42\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "int a[100]; に読み込んでから、後ろから出力します。",
+    "最後の要素の後ろに空白を出さないように、区切りは2個目以降の前に出します。"
+  ],
+  "solution": {
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int n, a[100];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = n - 1; i >= 0; i--) printf(i == n - 1 ? \"%d\" : \" %d\", a[i]);\n    printf(\"\\n\");\n    return 0;\n}\n"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "配列への読み込みと逆順の走査を身につける",
+    "basedOnReview": null
+  }
+}

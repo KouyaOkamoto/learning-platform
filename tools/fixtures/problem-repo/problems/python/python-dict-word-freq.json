@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "python-dict-word-freq",
+  "language": "python",
+  "title": "最も多く出てくる単語",
+  "difficulty": 2,
+  "tags": [
+    "辞書",
+    "文字列"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "空白区切りの英単語の1行が与えられます。最も多く出てくる単語と回数を出力してください。回数が同じ単語が複数あるときは、辞書順で最初の単語を出力します。\n\n## 入力\n\n英小文字の単語が1個以上、半角空白で区切られた1行。\n\n## 出力\n\n`単語 回数` を1行で出力してください。\n\n## 例\n\n入力:\n\n```\nb a b a c\n```\n\n出力:\n\n```\na 2\n```\n",
+  "starterCode": "words = input().split()\n# ここに書く\n",
+  "grading": {
+    "type": "io",
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "b a b a c\n",
+        "expectedOutput": "a 2\n"
+      },
+      {
+        "name": "単独最多",
+        "input": "x y y z\n",
+        "expectedOutput": "y 2\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "collections.Counter が使えます。",
+    "max の key に (-回数, 単語) を使うと同点の扱いを1行で書けます。"
+  ],
+  "solution": {
+    "code": "from collections import Counter\n\nwords = input().split()\ncounts = Counter(words)\nword = min(counts, key=lambda w: (-counts[w], w))\nprint(word, counts[word])\n"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "辞書による集計と、同点時の並べ方を身につける",
+    "basedOnReview": null
+  }
+}

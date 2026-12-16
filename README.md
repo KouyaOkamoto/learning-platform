@@ -8,8 +8,9 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 | --- | --- |
 | `app/` | 静的サイト（開発ステップ3で作成） |
 | `packages/schema/` | 共通の JSON Schema、検証ロジック、記入例 |
-| `templates/problem-repo/` | 問題リポジトリのテンプレート（ステップ2で作成） |
+| `templates/problem-repo/` | 問題リポジトリのテンプレート |
 | `templates/progress-repo/` | 進捗管理リポジトリのテンプレート（ステップ5で作成） |
+| `tools/` | リポジトリ管理用のスクリプト（テンプレートの同期・検査） |
 | `docs/` | 設計メモ。構成と依存のルールは [docs/architecture.md](docs/architecture.md) |
 
 `templates/` 以下は、いずれ別のテンプレートリポジトリとして切り出す。それまではこのリポジトリのサブディレクトリとして管理する。
@@ -18,7 +19,8 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 
 ```bash
 npm install
-npm test                                          # 全パッケージのテスト
+npm test                                          # 全パッケージとテンプレートのテスト
+npm run sync-templates                            # packages/schema の変更をテンプレートにコピーする
 npm run validate -- problem path/to/problem.json  # 1ファイルを検証する
 npm run validate -- --repo path/to/repo           # 問題リポジトリ／進捗管理リポジトリを丸ごと検証する
 ```

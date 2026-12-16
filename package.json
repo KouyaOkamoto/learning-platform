@@ -10,7 +10,8 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm test --workspaces --if-present",
-    "validate": "node packages/schema/bin/validate.mjs"
+    "test": "npm test --workspaces --if-present && node tools/test-templates.mjs",
+    "validate": "node packages/schema/bin/validate.mjs",
+    "sync-templates": "node tools/sync-templates.mjs"
   }
 }

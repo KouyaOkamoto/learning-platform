@@ -177,3 +177,17 @@ function addDays(ymd, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * 自動採点（io）で出力を比べるための正規化。道場の採点と問題リポジトリの解答チェックで同じ規則を使う。
+ * 改行コードを LF にそろえ、各行末の空白と末尾の空行を無視する。
+ * @param {string} s
+ */
+export function normalizeOutput(s) {
+  return s
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+$/, ""))
+    .join("\n")
+    .replace(/\n+$/, "");
+}

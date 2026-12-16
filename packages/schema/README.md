@@ -27,6 +27,8 @@ JSON Schema だけでは書けない次の点は `src/checks.js` で検証する
 - **progress**: ファイル名と `date` が一致する。`startedAt` が `finishedAt` より後でない。問題リポジトリの問題には `commit` があり、`@standard`／`@local` の問題には `commit` がない。`dailyCheck.goalMet` が記録の件数と目標から計算した値と一致する。
 - **review**: ファイル名と `week` が一致する。`week` が実在する ISO 週で、`period` がその月曜〜日曜になっている。言語別の合計が `totalSolved` と一致する。根拠の日付が対象週に入っている。
 
+自動採点（`io`）の出力比較は `normalizeOutput` で行う。改行コードを LF にそろえ、各行末の空白と末尾の空行を無視し、それ以外は完全一致で比べる。道場の採点と問題リポジトリの解答チェックで同じ関数を使う。
+
 ファイルサイズの上限は problem 256 KiB、manifest 1 MiB、progress 1 MiB、review 512 KiB。
 
 ## 仕様書から決めたこと

@@ -7,7 +7,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { KINDS, SIZE_LIMITS, formatAjvErrors, semanticCheck } from "./checks.js";
 
-export { KINDS, SIZE_LIMITS, checkRepoConsistency, isoWeekMonday, semanticCheck } from "./checks.js";
+export { KINDS, SIZE_LIMITS, checkRepoConsistency, isoWeekMonday, normalizeOutput, semanticCheck } from "./checks.js";
 
 export const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "schemas");
 

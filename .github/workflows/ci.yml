@@ -1,16 +1,15 @@
-name: schemas
+name: ci
 
 on:
   push:
-    paths: ["packages/schema/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
   pull_request:
-    paths: ["packages/schema/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
 
 permissions:
   contents: read
 
 jobs:
   test:
+    # スキーマの記入例、テンプレートの同期、テンプレートでの検証と解答チェック（Java・Python・gcc を使う）
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

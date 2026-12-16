@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "java-stream-average-by-dept",
+  "language": "java",
+  "title": "部署ごとの平均給与",
+  "difficulty": 3,
+  "tags": [
+    "Stream API",
+    "Collector",
+    "record"
+  ],
+  "estimatedMinutes": 25,
+  "statement": "社員の部署と給与が与えられます。部署ごとの平均給与を、部署名の辞書順に出力してください。\n\n## 入力\n\n1行目に社員数 N。続く N 行に `部署名 給与` が空白区切りで与えられます。\n\n## 出力\n\n部署ごとに `部署名 平均給与` を1行ずつ、部署名の辞書順で出力してください。平均給与は小数点以下を切り捨てた整数にします。\n\n## 制約\n\n- 1 ≤ N ≤ 1000\n- 部署名は1〜10文字の英字\n- 給与は 1 以上 10000000 以下の整数\n\n## 例\n\n入力:\n\n```\n4\ndev 500\nsales 300\ndev 600\nsales 400\n```\n\n出力:\n\n```\ndev 550\nsales 350\n```\n",
+  "starterCode": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    record Employee(String dept, long salary) {}\n\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        List<Employee> employees = new ArrayList<>();\n        for (int i = 0; i < n; i++) employees.add(new Employee(sc.next(), sc.nextLong()));\n        // ここに書く\n    }\n}\n",
+  "grading": {
+    "type": "io",
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "4\ndev 500\nsales 300\ndev 600\nsales 400\n",
+        "expectedOutput": "dev 550\nsales 350\n"
+      },
+      {
+        "name": "切り捨て",
+        "input": "2\nops 1\nops 2\n",
+        "expectedOutput": "ops 1\n",
+        "hidden": true
+      },
+      {
+        "name": "大きい給与",
+        "input": "3\nhr 10000000\nhr 10000000\nhr 9999999\n",
+        "expectedOutput": "hr 9999999\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "groupingBy の下流コレクタに averagingLong を使えます。",
+    "averagingLong は double を返すので、出力前に (long) で切り捨てます。"
+  ],
+  "solution": {
+    "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Main {\n    record Employee(String dept, long salary) {}\n\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        List<Employee> employees = new ArrayList<>();\n        for (int i = 0; i < n; i++) employees.add(new Employee(sc.next(), sc.nextLong()));\n        Map<String, Double> avg = employees.stream()\n            .collect(Collectors.groupingBy(Employee::dept, TreeMap::new, Collectors.averagingLong(Employee::salary)));\n        avg.forEach((d, a) -> System.out.println(d + \" \" + (long) Math.floor(a)));\n    }\n}\n"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "下流コレクタ averagingLong とメソッド参照で集計する",
+    "basedOnReview": null
+  }
+}

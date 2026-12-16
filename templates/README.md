@@ -7,4 +7,4 @@
 | `problem-repo/` | 問題リポジトリのテンプレート | 2 |
 | `progress-repo/` | 進捗管理リポジトリのテンプレート | 5 |
 
-切り出すときは、`packages/schema` の `schemas/`・`src/`・`bin/` を各テンプレートにコピーする。テンプレート側でスキーマを独自に変更しないこと。
+各テンプレートの `.dojo/schema/` は `packages/schema` のコピーで、`npm run sync-templates` で更新する。直接編集しないこと（`npm test` でずれを検出する）。切り出すときは、各ディレクトリの中身をそのまま新しいリポジトリの最上位に置く。

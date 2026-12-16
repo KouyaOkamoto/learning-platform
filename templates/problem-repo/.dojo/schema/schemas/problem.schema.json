@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:useclaude-dojo:schema:problem",
+  "title": "Problem",
+  "description": "問題リポジトリの problems/<language>/<id>.json。1問1ファイル。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "language",
+    "title",
+    "difficulty",
+    "tags",
+    "estimatedMinutes",
+    "statement",
+    "starterCode",
+    "grading",
+    "hints",
+    "solution",
+    "source"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/problemId" },
+    "language": { "$ref": "#/$defs/language" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "difficulty": { "$ref": "#/$defs/difficulty" },
+    "tags": { "$ref": "#/$defs/tags" },
+    "estimatedMinutes": {
+      "description": "目安時間（分）",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "statement": {
+      "description": "問題文（Markdown）。生HTMLは表示時に無効化される。",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "starterCode": {
+      "description": "初期コード。空文字も可。",
+      "type": "string",
+      "maxLength": 20000
+    },
+    "grading": {
+      "oneOf": [
+        { "$ref": "#/$defs/ioGrading" },
+        { "$ref": "#/$defs/selfGrading" }
+      ]
+    },
+    "hints": {
+      "description": "段階開示するヒント。先頭から順に開示する。",
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "minLength": 1, "maxLength": 2000 }
+    },
+    "solution": {
+      "description": "模範解答",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "explanation": { "type": "string", "maxLength": 10000 }
+      }
+    },
+    "source": {
+      "description": "作成元",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author", "createdAt", "purpose"],
+      "properties": {
+        "author": {
+          "description": "作成したAIの名前（例: claude-code）。手動追加なら manual。",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": { "type": "string", "format": "date" },
+        "purpose": {
+          "description": "学習目的。この問題で何を身につけるか。",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "basedOnReview": {
+          "description": "元にした週次総評の週。総評に基づかない場合は null。",
+          "oneOf": [{ "$ref": "#/$defs/isoWeek" }, { "type": "null" }]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "problemId": {
+      "description": "リポジトリ内で一意な id。英小文字・数字・ハイフン。",
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["java", "c", "cpp", "csharp", "python", "javascript"]
+    },
+    "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^\\S(?:.*\\S)?$" }
+    },
+    "isoWeek": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$"
+    },
+    "ioGrading": {
+      "description": "標準入出力のテストケースで自動採点する。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "testCases"],
+      "properties": {
+        "type": { "const": "io" },
+        "timeLimitMs": { "type": "integer", "minimum": 100, "maximum": 30000 },
+        "testCases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input", "expectedOutput"],
+            "properties": {
+              "name": { "type": "string", "maxLength": 100 },
+              "input": { "type": "string", "maxLength": 100000 },
+              "expectedOutput": { "type": "string", "maxLength": 100000 },
+              "hidden": {
+                "description": "true なら解答画面に入出力を表示しない。",
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selfGrading": {
+      "description": "自己判定。AIレビューの評価観点が必須。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "reviewCriteria"],
+      "properties": {
+        "type": { "const": "self" },
+        "reviewCriteria": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

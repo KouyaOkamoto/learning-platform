@@ -1,0 +1,40 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix .dojo/schema --no-audit --no-fund
+      - name: Validate problems and manifest
+        run: node .dojo/schema/bin/validate.mjs --repo .
+      - name: Check manifest repository name
+        run: |
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("dojo-manifest.json", "utf8"));
+            if (m.repository !== process.env.GITHUB_REPOSITORY) {
+              console.log(`::warning file=dojo-manifest.json::repository is "${m.repository}" but this repository is "${process.env.GITHUB_REPOSITORY}". Update it.`);
+            }
+          '
+
+  solutions:
+    # io の問題の模範解答をテストケースで実行する。Java・Python・Node.js・gcc・.NET は ubuntu-latest に入っている。
+    runs-on: ubuntu-latest
+    needs: schema
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run model solutions against test cases
+        run: node .dojo/tools/check-solutions.mjs

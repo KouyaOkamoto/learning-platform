@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 使い方:
-//   node scripts/validate.mjs <kind> <file>...         種類を指定して検証する
-//   node scripts/validate.mjs --repo <dir>              問題リポジトリ／進捗管理リポジトリを丸ごと検証する
+//   node bin/validate.mjs <kind> <file>...              種類を指定して検証する
+//   node bin/validate.mjs --repo <dir>                  問題リポジトリ／進捗管理リポジトリを丸ごと検証する
 // kind: problem | manifest | progress | review
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -16,6 +16,8 @@ function usage() {
   process.exit(2);
 }
 
+const misplaced = [];
+
 /** リポジトリ内の検証対象を [kind, path] の一覧で返す。 */
 function collectRepo(dir) {
   const targets = [];
@@ -24,8 +26,12 @@ function collectRepo(dir) {
   const listJson = (sub) =>
     existsSync(join(dir, sub)) ? readdirSync(join(dir, sub)).filter((f) => f.endsWith(".json")) : [];
   if (existsSync(join(dir, "problems"))) {
-    for (const lang of readdirSync(join(dir, "problems"))) {
-      for (const f of listJson(join("problems", lang))) add("problem", join("problems", lang, f));
+    for (const entry of readdirSync(join(dir, "problems"), { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        for (const f of listJson(join("problems", entry.name))) add("problem", join("problems", entry.name, f));
+      } else if (entry.name.endsWith(".json")) {
+        misplaced.push(join("problems", entry.name)); // 言語ディレクトリの外に置かれた問題
+      }
     }
   }
   for (const f of listJson("progress")) add("progress", join("progress", f));
@@ -45,6 +51,10 @@ if (args[0] === "--repo") {
 }
 
 let failed = 0;
+for (const rel of misplaced) {
+  failed++;
+  console.log(`FAIL  ${rel}: problem files must be in problems/<language>/`);
+}
 for (const [kind, file, rel] of targets) {
   const errors = validateFile(kind, file, { path: rel });
   if (errors.length === 0) {
