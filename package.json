@@ -1,0 +1,17 @@
+{
+  "name": "learning-platform",
+  "private": true,
+  "type": "module",
+  "description": "useClaude 道場 統合学習プラットフォーム",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/test-schemas.mjs",
+    "validate": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "java-record-refactor",
+  "language": "java",
+  "title": "DTOクラスを record に書き換える",
+  "difficulty": 3,
+  "tags": ["record", "リファクタリング"],
+  "estimatedMinutes": 20,
+  "statement": "次の `Point` クラスを、同じ振る舞いのまま `record` に書き換えてください。`equals` と `hashCode` の挙動が変わらないことを説明できるようにしましょう。",
+  "starterCode": "public final class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) { this.x = x; this.y = y; }\n    public int getX() { return x; }\n    public int getY() { return y; }\n}\n",
+  "grading": {
+    "type": "self",
+    "reviewCriteria": [
+      "record のコンポーネントが x と y の2つになっているか",
+      "getX()/getY() の呼び出し側がどう変わるかを説明できているか",
+      "不要になった equals/hashCode/toString を手書きしていないか"
+    ]
+  },
+  "hints": ["record Point(int x, int y) {} の形になります。"],
+  "solution": {
+    "code": "public record Point(int x, int y) {}\n"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-14",
+    "purpose": "モダンJavaの record を実務コードに適用する",
+    "basedOnReview": "2026-W50"
+  }
+}

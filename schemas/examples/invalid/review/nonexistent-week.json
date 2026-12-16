@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "week": "2025-W53",
+  "period": {
+    "start": "2025-12-29",
+    "end": "2026-01-04",
+    "timezone": "Asia/Tokyo"
+  },
+  "generatedBy": "claude-code",
+  "generatedAt": "2026-12-13T23:30:00+09:00",
+  "stats": {
+    "totalSolved": 3,
+    "activeDays": 2,
+    "byLanguage": {
+      "java": 3
+    },
+    "byTag": {
+      "ループ": 1,
+      "条件分岐": 1,
+      "入門": 1,
+      "Stream API": 1
+    },
+    "averageUnderstanding": 3.67
+  },
+  "strengths": [
+    {
+      "title": "基本の制御構文",
+      "detail": "ループと条件分岐の問題はヒント1回以内で解けています。",
+      "evidence": [
+        {
+          "kind": "problem",
+          "date": "2025-12-30",
+          "repository": "example-user/dojo-problems",
+          "problemId": "java-fizzbuzz",
+          "note": "2回目の試行で正解、理解度4"
+        }
+      ]
+    }
+  ],
+  "weaknesses": [
+    {
+      "title": "Stream API の Collector",
+      "detail": "groupingBy の下流コレクタの使い方が曖昧です。",
+      "evidence": [
+        {
+          "kind": "memo",
+          "date": "2025-12-30",
+          "repository": "@local",
+          "problemId": "my-stream-practice",
+          "note": "メモに「groupingBy の第2引数がよくわからない」とあり、理解度2"
+        }
+      ]
+    }
+  ],
+  "nextWeek": {
+    "policy": "Collector を中心に、Stream API の集計を段階的に練習する。",
+    "suggestedProblems": [
+      {
+        "language": "java",
+        "title": "groupingBy と counting で単語の出現回数を数える",
+        "difficulty": 2,
+        "tags": [
+          "Stream API",
+          "Collector"
+        ],
+        "purpose": "下流コレクタの基本形を身につける",
+        "gradingType": "io",
+        "estimatedMinutes": 15,
+        "count": 2
+      },
+      {
+        "language": "java",
+        "title": "既存の for 文の集計を Stream に書き換える",
+        "difficulty": 3,
+        "tags": [
+          "Stream API",
+          "リファクタリング"
+        ],
+        "purpose": "実務コードで Stream を選ぶ判断を練習する",
+        "gradingType": "self"
+      }
+    ]
+  },
+  "decision": {
+    "status": "pending",
+    "decidedAt": null
+  },
+  "summary": "今週は2日間で3問に取り組みました。基本構文は安定しています。来週は **Stream API の集計** に絞りましょう。"
+}

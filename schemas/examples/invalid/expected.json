@@ -1,0 +1,114 @@
+{
+  "problem/missing-grading.json": {
+    "reason": "採点方法がない",
+    "expect": "must have required property 'grading'"
+  },
+  "problem/self-without-criteria.json": {
+    "reason": "自己判定なのに評価観点がない",
+    "expect": "must have required property 'reviewCriteria'"
+  },
+  "problem/io-without-testcases.json": {
+    "reason": "自動採点なのにテストケースがない",
+    "expect": "must NOT have fewer than 1 items"
+  },
+  "problem/difficulty-out-of-range.json": {
+    "reason": "難易度が1〜5の範囲外",
+    "expect": "must be <= 5"
+  },
+  "problem/bad-id.json": {
+    "reason": "idに大文字とアンダースコア",
+    "expect": "/id must match pattern"
+  },
+  "problem/unknown-language.json": {
+    "reason": "対象外の言語",
+    "expect": "/language must be equal to one of the allowed values"
+  },
+  "problem/extra-property.json": {
+    "reason": "スキーマにない項目",
+    "expect": "must NOT have additional properties (author)"
+  },
+  "problem/wrong-schema-version.json": {
+    "reason": "未対応のschemaVersion",
+    "expect": "/schemaVersion must be equal to constant"
+  },
+  "problem/bad-review-week.json": {
+    "reason": "総評の週がISO週の形式でない",
+    "expect": "/source/basedOnReview"
+  },
+  "problem/problems/python/java-fizzbuzz.json": {
+    "reason": "置き場所の言語と中身の言語が違う",
+    "expect": "does not match directory \"python\""
+  },
+  "manifest/path-traversal.json": {
+    "reason": "パスに ../ を含む",
+    "expect": "/problems/0/path must match pattern"
+  },
+  "manifest/path-mismatch.json": {
+    "reason": "パスと言語・idが一致しない",
+    "expect": "/problems/0/path must be \"problems/java/java-fizzbuzz.json\""
+  },
+  "manifest/duplicate-id.json": {
+    "reason": "idの重複",
+    "expect": "/problems/1/id \"java-fizzbuzz\" is duplicated"
+  },
+  "manifest/bad-repository.json": {
+    "reason": "owner/repo の形でない",
+    "expect": "/repository must match pattern"
+  },
+  "progress/2026-12-09.json": {
+    "reason": "ファイル名と日付が違う",
+    "expect": "does not match file name"
+  },
+  "progress/understanding-zero.json": {
+    "reason": "理解度が1〜5の範囲外",
+    "expect": "/entries/0/understanding must be >= 1"
+  },
+  "progress/missing-commit.json": {
+    "reason": "問題リポジトリの問題なのにコミットがない",
+    "expect": "/entries/0/problem/commit is required"
+  },
+  "progress/standard-with-commit.json": {
+    "reason": "標準コースの問題にコミットがある",
+    "expect": "/entries/1/problem/commit must be null"
+  },
+  "progress/missing-problem-title.json": {
+    "reason": "問題タイトルを写していない",
+    "expect": "must have required property 'title'"
+  },
+  "progress/goal-met-mismatch.json": {
+    "reason": "日次チェックの目標達成判定が記録と合わない",
+    "expect": "/dailyCheck/goalMet is false but 2/2"
+  },
+  "progress/started-after-finished.json": {
+    "reason": "開始が終了より後",
+    "expect": "startedAt is after finishedAt"
+  },
+  "review/weakness-without-evidence.json": {
+    "reason": "弱みに根拠がない",
+    "expect": "/weaknesses/0/evidence must NOT have fewer than 1 items"
+  },
+  "review/period-mismatch.json": {
+    "reason": "期間がISO週の月〜日と合わない",
+    "expect": "/period/start must be 2026-12-07"
+  },
+  "review/stats-sum-mismatch.json": {
+    "reason": "言語別の合計が解答数と合わない",
+    "expect": "/stats/byLanguage sums to 2 but totalSolved is 3"
+  },
+  "review/decided-without-date.json": {
+    "reason": "採否を決めたのに日時がない",
+    "expect": "/decision/decidedAt must be string"
+  },
+  "review/nonexistent-week.json": {
+    "reason": "2025年にW53はない",
+    "expect": "/week \"2025-W53\" does not exist"
+  },
+  "review/evidence-outside-week.json": {
+    "reason": "根拠の日付が対象週の外",
+    "expect": "is outside 2026-W50"
+  },
+  "review/unknown-language-stat.json": {
+    "reason": "言語別集計に対象外の言語",
+    "expect": "property name must be valid"
+  }
+}

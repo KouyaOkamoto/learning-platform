@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "java-fizzbuzz",
+  "language": "rust",
+  "title": "FizzBuzz",
+  "difficulty": 1,
+  "tags": [
+    "ループ",
+    "条件分岐"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "整数 `n` を標準入力から読み、1 から `n` までを1行ずつ出力してください。\n\n- 3の倍数は `Fizz`\n- 5の倍数は `Buzz`\n- 15の倍数は `FizzBuzz`\n",
+  "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // ここに書く\n    }\n}\n",
+  "grading": {
+    "type": "io",
+    "timeLimitMs": 2000,
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "5\n",
+        "expectedOutput": "1\n2\nFizz\n4\nBuzz\n"
+      },
+      {
+        "name": "15を含む",
+        "input": "15\n",
+        "expectedOutput": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "for 文で 1 から n まで回します。",
+    "15の倍数の判定を最初に書かないと、Fizz だけが出てしまいます。"
+  ],
+  "solution": {
+    "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        for (int i = 1; i <= n; i++) {\n            if (i % 15 == 0) System.out.println(\"FizzBuzz\");\n            else if (i % 3 == 0) System.out.println(\"Fizz\");\n            else if (i % 5 == 0) System.out.println(\"Buzz\");\n            else System.out.println(i);\n        }\n    }\n}\n",
+    "explanation": "条件の重なり（15の倍数）を先に判定するのがポイントです。"
+  },
+  "source": {
+    "author": "manual",
+    "createdAt": "2026-12-16",
+    "purpose": "ループと剰余演算の基本を確認する",
+    "basedOnReview": null
+  }
+}

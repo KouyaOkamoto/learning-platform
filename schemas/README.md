@@ -1,0 +1,42 @@
+# 共通スキーマ
+
+JSON Schema（draft 2020-12）で書いた4つのスキーマ。すべてのファイルは `schemaVersion: 1` を持つ。
+
+| スキーマ | 対象ファイル | 書く人 |
+| --- | --- | --- |
+| `problem.schema.json` | 問題リポジトリの `problems/<language>/<id>.json` | AI または手動追加 |
+| `manifest.schema.json` | 問題リポジトリの `dojo-manifest.json` | AI（問題追加のたび） |
+| `progress.schema.json` | 進捗管理リポジトリの `progress/YYYY-MM-DD.json` | 道場画面（`dailyCheck` だけ AI） |
+| `review.schema.json` | 進捗管理リポジトリの `reviews/YYYY-Www.json` | AI（`decision` だけ画面） |
+
+## スキーマの外で確かめること
+
+JSON Schema だけでは書けない次の点は `scripts/lib/validator.mjs` で検証する。道場アプリも同じモジュールを使う。
+
+- **problem**: 置き場所 `problems/<language>/<id>.json` と中身の `language`・`id` が一致する。テストケース名が重複しない。
+- **manifest**: `path` が `problems/<language>/<id>.json` に一致する。`id` が重複しない。`--repo` 検証では、manifest と問題ファイルが1対1に対応し、写したタイトル・難易度・タグが一致することも確かめる。
+- **progress**: ファイル名と `date` が一致する。`startedAt` が `finishedAt` より後でない。問題リポジトリの問題には `commit` があり、`@standard`／`@local` の問題には `commit` がない。`dailyCheck.goalMet` が記録の件数と目標から計算した値と一致する。
+- **review**: ファイル名と `week` が一致する。`week` が実在する ISO 週で、`period` がその月曜〜日曜になっている。言語別の合計が `totalSolved` と一致する。根拠の日付が対象週に入っている。
+
+ファイルサイズの上限は problem 256 KiB、manifest 1 MiB、progress 1 MiB、review 512 KiB。
+
+## 仕様書から決めたこと
+
+仕様書に書かれていない細部は、次のように決めた。変える場合はスキーマと記入例をあわせて直す。
+
+- **言語の値**: `java` `c` `cpp` `csharp` `python` `javascript` の6つ。
+- **id**: 英小文字・数字・ハイフンで64文字以内。先頭と末尾はハイフン不可。言語をまたいでリポジトリ内で一意。
+- **問題の出どころ**: 進捗の記録では `repository` に `owner/repo` を書く。標準コースは `@standard`、画面で手動追加した問題は `@local` とする（標準コースの置き場所は未決事項のため、どちらにも対応できる形にした）。
+- **解答の結果**: `solved`（できた）・`partial`（一部できた）・`unsolved`（できなかった）の3段階。自動採点でも自己判定でも同じ値を使う。
+- **提出コード**: 進捗ファイルに埋め込み、1件50,000文字までとする（未決事項。ファイルが大きくなりすぎるようなら別ファイルに分ける）。
+- **同じ問題の解き直し**: 解くたびに1件の記録として残す。集計で最新を使うか履歴すべてを使うかはアプリ側で決める。
+- **総評の強み**: 根拠は任意。弱みは根拠が1件以上必須。
+- **採否**: `pending`（未決定）・`accepted`（提案通り）・`customized`（カスタマイズ）。AI は `pending` で書き、画面から更新する。`pending` 以外では `decidedAt` が必須。
+
+## 記入例
+
+`examples/valid/` はすべて検証を通り、`examples/invalid/` はすべて弾かれる。弾かれる理由と期待するエラーは `examples/invalid/expected.json` に書いてある。`<kind>/` より下のパスは、リポジトリ内のパスとして整合性チェックに使う。
+
+```bash
+npm test
+```

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:useclaude-dojo:schema:manifest",
+  "title": "Dojo manifest",
+  "description": "問題リポジトリ直下の dojo-manifest.json。問題一覧はこのファイルだけから作り、ディレクトリは走査しない。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "repository", "problems"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "repository": {
+      "description": "このリポジトリの owner/repo",
+      "$ref": "#/$defs/repository"
+    },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "problems": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["java", "c", "cpp", "csharp", "python", "javascript"]
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "language", "path", "title", "difficulty", "tags"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+        },
+        "language": { "$ref": "#/$defs/language" },
+        "path": {
+          "description": "problems/<language>/<id>.json の形に限る。language と id との一致は検証スクリプトで確認する。",
+          "type": "string",
+          "pattern": "^problems/(java|c|cpp|csharp|python|javascript)/[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?\\.json$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^\\S(?:.*\\S)?$" }
+        }
+      }
+    }
+  }
+}
