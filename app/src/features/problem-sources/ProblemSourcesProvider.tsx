@@ -1,6 +1,6 @@
 // 登録した問題リポジトリと、その問題キャッシュを管理する。
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createGitHubClient, GitHubError, parseRepoName, type RepoName } from "../../shared/github";
+import { createClient, DEMO_REPO, GitHubError, IS_DEMO, parseRepoName, type RepoName } from "../../shared/github";
 import { openStore, readLocal, writeLocal, type KeyValueStore } from "../../shared/storage";
 import { getSettings } from "../settings";
 import { SyncError, syncRepository, type RepoCache } from "./sync";
@@ -30,9 +30,11 @@ interface ProblemSourcesValue {
 const Ctx = createContext<ProblemSourcesValue | null>(null);
 
 export function ProblemSourcesProvider({ children }: { children: ReactNode }) {
-  const [repoNames, setRepoNames] = useState<RepoName[]>(() =>
-    readLocal<string[]>(REPOS_KEY, []).flatMap((r) => parseRepoName(r) ?? []),
-  );
+  const [repoNames, setRepoNames] = useState<RepoName[]>(() => {
+    const saved = readLocal<string[]>(REPOS_KEY, []).flatMap((r) => parseRepoName(r) ?? []);
+    // デモ用ビルドでは、記入例のリポジトリを最初から登録しておく。
+    return IS_DEMO && saved.length === 0 ? [DEMO_REPO] : saved;
+  });
   const [caches, setCaches] = useState<Record<string, RepoCache>>({});
   const [syncing, setSyncing] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, RepoState["error"]>>({});
@@ -47,7 +49,7 @@ export function ProblemSourcesProvider({ children }: { children: ReactNode }) {
     if (!store) return;
     setSyncing((s) => ({ ...s, [repo]: true }));
     try {
-      const client = createGitHubClient({ token: getSettings().token ?? undefined });
+      const client = createClient({ token: getSettings().token ?? undefined });
       const { cache } = await syncRepository(client, repo, cachesRef.current[repo]);
       await store.set(repo, cache);
       setCaches((c) => ({ ...c, [repo]: cache }));

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "../../shared/markdown";
-import { Difficulty } from "../../shared/ui";
+import { ConfirmButton, Difficulty } from "../../shared/ui";
 import type { CatalogItem } from "../problem-sources";
 import { CodeEditor } from "./CodeEditor";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
@@ -85,18 +85,16 @@ export function ProblemView({ item }: { item: CatalogItem }) {
       <section className="card">
         <div className="row spread">
           <h2>解答</h2>
-          <button
-            type="button"
+          <ConfirmButton
+            label="初期コードに戻す"
+            question="書いたコードは消えます。"
+            confirmLabel="戻す"
             className="secondary small"
-            onClick={() => {
-              if (confirm("初期コードに戻しますか？書いたコードは消えます。")) {
-                setCode(p.starterCode);
-                clearDraft(repo, p.id);
-              }
+            onConfirm={() => {
+              setCode(p.starterCode);
+              clearDraft(repo, p.id);
             }}
-          >
-            初期コードに戻す
-          </button>
+          />
         </div>
         <CodeEditor value={code} onChange={setCode} label="解答コード" />
         {p.grading.type === "io" && (

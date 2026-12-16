@@ -1,9 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { LANGUAGES } from "../languages";
+import { IS_DEMO } from "../shared/github";
 
 export function Layout() {
   return (
     <div className="layout">
+      {IS_DEMO && <div className="demo-banner">デモ用ビルド: GitHub には接続せず、記入例の問題リポジトリを表示しています</div>}
       <header className="site-header">
         <NavLink to="/" className="brand">
           useClaude 道場

@@ -22,10 +22,17 @@ function contentSecurityPolicy(): Plugin {
     name: "content-security-policy",
     apply: "build",
     transformIndexHtml(html) {
-      return html.replace(
-        "<head>",
-        `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
-      );
+      // デモ用ビルドはアーティファクトとして公開し、そちらの CSP の下で動かすので、独自の CSP は入れない。
+      let out = html;
+      if (process.env.VITE_DEMO !== "1") {
+        out = out.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+      } else {
+        out = out.replace(
+          "</title>",
+          `</title>\n    <meta name="claude:search" content="プログラミング学習サイト useClaude 道場のデモ。Java 道場の問題一覧、難易度とタグでの絞り込み、問題文・ヒント・解答欄・模範解答のある問題画面、問題リポジトリの設定画面を見られる。GitHub には接続せず、記入例の問題を表示する。" />`,
+        );
+      }
+      return out;
     },
   };
 }

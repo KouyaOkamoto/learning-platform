@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ConfirmButton } from "../../shared/ui";
 import { useProblemSources, type RepoState } from "./ProblemSourcesProvider";
 
 export function RepositoryManager() {
@@ -83,15 +84,12 @@ function RepoRow({ state }: { state: RepoState }) {
           <button type="button" className="secondary" onClick={() => void syncRepo(repo)} disabled={syncing}>
             更新
           </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              if (confirm(`${repo} の登録を解除しますか？（GitHub 上のリポジトリは消えません）`)) removeRepo(repo);
-            }}
-          >
-            解除
-          </button>
+          <ConfirmButton
+            label="解除"
+            question="登録を解除しますか？（GitHub 上のリポジトリは消えません）"
+            confirmLabel="解除する"
+            onConfirm={() => removeRepo(repo)}
+          />
         </div>
       </div>
       {error && (

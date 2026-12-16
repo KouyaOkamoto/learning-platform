@@ -21,6 +21,7 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 npm install
 npm run dev      # 開発サーバー
 npm run build    # app/dist に静的サイトを出力する
+npm run build:demo -w @learning-platform/app  # GitHub に接続せず記入例を表示するデモを app/dist-demo に出力する
 ```
 
 ## 検証
