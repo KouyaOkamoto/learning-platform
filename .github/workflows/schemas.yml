@@ -2,9 +2,9 @@ name: schemas
 
 on:
   push:
-    paths: ["schemas/**", "scripts/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
+    paths: ["packages/schema/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
   pull_request:
-    paths: ["schemas/**", "scripts/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
+    paths: ["packages/schema/**", "package.json", "package-lock.json", ".github/workflows/schemas.yml"]
 
 permissions:
   contents: read

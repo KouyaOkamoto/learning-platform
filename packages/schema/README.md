@@ -1,6 +1,15 @@
-# 共通スキーマ
+# @learning-platform/schema
 
-JSON Schema（draft 2020-12）で書いた4つのスキーマ。すべてのファイルは `schemaVersion: 1` を持つ。
+共通の JSON Schema（draft 2020-12）と検証ロジック。道場アプリ・CLI・テンプレートの GitHub Actions で共用する。すべてのデータファイルは `schemaVersion: 1` を持つ。
+
+| 入口 | 用途 |
+| --- | --- |
+| `@learning-platform/schema` | 整合性チェック（`src/checks.js`）。ブラウザでも使える |
+| `@learning-platform/schema/node` | Node 用の検証器（`src/node.js`）。Ajv を実行時にコンパイルする |
+| `@learning-platform/schema/schemas/*` | スキーマ本体 |
+| `bin/validate.mjs` | CLI |
+
+ブラウザでは CSP のため Ajv を実行時に使わず、ビルド時に生成した検証関数を使う（[docs/architecture.md](../../docs/architecture.md)）。
 
 | スキーマ | 対象ファイル | 書く人 |
 | --- | --- | --- |
@@ -11,7 +20,7 @@ JSON Schema（draft 2020-12）で書いた4つのスキーマ。すべてのフ�
 
 ## スキーマの外で確かめること
 
-JSON Schema だけでは書けない次の点は `scripts/lib/validator.mjs` で検証する。道場アプリも同じモジュールを使う。
+JSON Schema だけでは書けない次の点は `src/checks.js` で検証する。このファイルは fs も Ajv も使わないので、道場アプリもそのまま使う。
 
 - **problem**: 置き場所 `problems/<language>/<id>.json` と中身の `language`・`id` が一致する。テストケース名が重複しない。
 - **manifest**: `path` が `problems/<language>/<id>.json` に一致する。`id` が重複しない。`--repo` 検証では、manifest と問題ファイルが1対1に対応し、写したタイトル・難易度・タグが一致することも確かめる。

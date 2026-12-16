@@ -6,10 +6,11 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 
 | パス | 中身 |
 | --- | --- |
-| `schemas/` | 共通の JSON Schema（problem / manifest / progress / review）と記入例 |
-| `scripts/` | スキーマ検証スクリプト。道場アプリ・テンプレートの GitHub Actions・テストで共用する |
-| `templates/problem-repo/` | 問題リポジトリのテンプレート（開発ステップ2で作成） |
-| `templates/progress-repo/` | 進捗管理リポジトリのテンプレート（開発ステップ5で作成） |
+| `app/` | 静的サイト（開発ステップ3で作成） |
+| `packages/schema/` | 共通の JSON Schema、検証ロジック、記入例 |
+| `templates/problem-repo/` | 問題リポジトリのテンプレート（ステップ2で作成） |
+| `templates/progress-repo/` | 進捗管理リポジトリのテンプレート（ステップ5で作成） |
+| `docs/` | 設計メモ。構成と依存のルールは [docs/architecture.md](docs/architecture.md) |
 
 `templates/` 以下は、いずれ別のテンプレートリポジトリとして切り出す。それまではこのリポジトリのサブディレクトリとして管理する。
 
@@ -17,7 +18,7 @@ useClaude 道場 統合学習プラットフォーム。Java・C・C++・C#・Py
 
 ```bash
 npm install
-npm test                                        # 記入例でスキーマを確かめる
+npm test                                          # 全パッケージのテスト
 npm run validate -- problem path/to/problem.json  # 1ファイルを検証する
 npm run validate -- --repo path/to/repo           # 問題リポジトリ／進捗管理リポジトリを丸ごと検証する
 ```

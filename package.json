@@ -4,14 +4,13 @@
   "type": "module",
   "description": "useClaude 道場 統合学習プラットフォーム",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "test": "node scripts/test-schemas.mjs",
-    "validate": "node scripts/validate.mjs"
-  },
-  "devDependencies": {
-    "ajv": "^8.20.0",
-    "ajv-formats": "^3.0.1"
+    "test": "npm test --workspaces --if-present",
+    "validate": "node packages/schema/bin/validate.mjs"
   }
 }

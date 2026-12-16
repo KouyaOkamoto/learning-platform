@@ -1,10 +1,5 @@
-// 共通スキーマによる検証と、スキーマだけでは書けない整合性チェック。
-// 道場アプリ・テンプレートのGitHub Actions・テストのすべてがこのモジュールを使う。
-import { readFileSync, statSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
+// 整合性チェック: JSON Schema では書けない検証。
+// fs も Ajv も使わない純粋な関数だけを置き、ブラウザと Node の両方から使う。
 
 export const KINDS = ["problem", "manifest", "progress", "review"];
 
@@ -16,49 +11,9 @@ export const SIZE_LIMITS = {
   review: 512 * 1024,
 };
 
-const DEFAULT_SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas");
-
-export function createValidator(schemaDir = DEFAULT_SCHEMA_DIR) {
-  const ajv = new Ajv2020({ allErrors: true, strict: true });
-  addFormats(ajv);
-  const compiled = {};
-  for (const kind of KINDS) {
-    const schema = JSON.parse(readFileSync(join(schemaDir, `${kind}.schema.json`), "utf8"));
-    compiled[kind] = ajv.compile(schema);
-  }
-
-  /**
-   * データを検証する。
-   * @param {string} kind problem | manifest | progress | review
-   * @param {unknown} data パース済みのJSON
-   * @param {{ path?: string }} [opts] path はリポジトリ内の相対パス。ファイル名との整合性チェックに使う。
-   * @returns {string[]} エラーメッセージ。空なら合格。
-   */
-  function validate(kind, data, opts = {}) {
-    const fn = compiled[kind];
-    if (!fn) throw new Error(`unknown kind: ${kind}`);
-    if (!fn(data)) {
-      return fn.errors.map((e) => `${e.instancePath || "/"} ${e.message}${formatParams(e)}`);
-    }
-    return SEMANTIC_CHECKS[kind](data, opts.path ?? "");
-  }
-
-  /** ファイルを読み、サイズ・JSON構文・スキーマ・整合性をまとめて検証する。 */
-  function validateFile(kind, filePath, opts = {}) {
-    const size = statSync(filePath).size;
-    if (size > SIZE_LIMITS[kind]) {
-      return [`file too large: ${size} bytes (limit ${SIZE_LIMITS[kind]})`];
-    }
-    let data;
-    try {
-      data = JSON.parse(readFileSync(filePath, "utf8"));
-    } catch (err) {
-      return [`invalid JSON: ${err.message}`];
-    }
-    return validate(kind, data, { path: opts.path ?? filePath });
-  }
-
-  return { validate, validateFile };
+/** Ajv のエラーを読みやすい文字列にする。 */
+export function formatAjvErrors(errors) {
+  return (errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}${formatParams(e)}`);
 }
 
 function formatParams(e) {
@@ -68,7 +23,45 @@ function formatParams(e) {
   return "";
 }
 
-// ---- 整合性チェック ----
+const basename = (path) => path.replace(/\\/g, "/").split("/").pop() ?? "";
+
+/**
+ * スキーマ検証を通ったデータに、整合性チェックをかける。
+ * @param {"problem"|"manifest"|"progress"|"review"} kind
+ * @param {any} data スキーマ検証済みのデータ
+ * @param {string} [path] リポジトリ内の相対パス。ファイル名との整合性チェックに使う。
+ * @returns {string[]} エラーメッセージ。空なら合格。
+ */
+export function semanticCheck(kind, data, path = "") {
+  const fn = SEMANTIC_CHECKS[kind];
+  if (!fn) throw new Error(`unknown kind: ${kind}`);
+  return fn(data, path);
+}
+
+/**
+ * manifest と問題ファイルの対応を確かめる。
+ * @param {any} manifest スキーマ検証済みの manifest
+ * @param {Map<string, any>} problemsByPath リポジトリ内パス → 問題データ（構文エラーのものは含めない）
+ * @param {Set<string>} [allPaths] 実在する問題ファイルのパス。省略時は problemsByPath のキー
+ * @returns {string[]}
+ */
+export function checkRepoConsistency(manifest, problemsByPath, allPaths = new Set(problemsByPath.keys())) {
+  const errors = [];
+  const listed = new Set(manifest.problems.map((p) => p.path));
+  for (const p of listed) if (!allPaths.has(p)) errors.push(`manifest lists missing file: ${p}`);
+  for (const p of allPaths) if (!listed.has(p)) errors.push(`problem file not listed in manifest: ${p}`);
+  for (const entry of manifest.problems) {
+    const p = problemsByPath.get(entry.path);
+    if (!p) continue;
+    for (const key of ["id", "language", "title", "difficulty"]) {
+      if (p[key] !== entry[key]) errors.push(`manifest ${key} of ${entry.path} differs from the problem file`);
+    }
+    if (JSON.stringify(p.tags) !== JSON.stringify(entry.tags)) {
+      errors.push(`manifest tags of ${entry.path} differ from the problem file`);
+    }
+  }
+  return errors;
+}
 
 const SEMANTIC_CHECKS = {
   problem(p, path) {

@@ -3,9 +3,9 @@
 //   node scripts/validate.mjs <kind> <file>...         種類を指定して検証する
 //   node scripts/validate.mjs --repo <dir>              問題リポジトリ／進捗管理リポジトリを丸ごと検証する
 // kind: problem | manifest | progress | review
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
-import { KINDS, createValidator } from "./lib/validator.mjs";
+import { KINDS, checkRepoConsistency, createValidator } from "../src/node.js";
 
 const { validateFile } = createValidator();
 const args = process.argv.slice(2);
@@ -58,47 +58,25 @@ for (const [kind, file, rel] of targets) {
 
 // manifest と problems/ の対応も確認する（--repo のときだけ）。
 if (args[0] === "--repo") {
-  const { readFileSync } = await import("node:fs");
-  const manifestPath = join(args[1], "dojo-manifest.json");
-  if (existsSync(manifestPath)) {
+  const readJson = (p) => {
     try {
-      const mf = JSON.parse(readFileSync(manifestPath, "utf8"));
-      const listed = new Set((mf.problems ?? []).map((p) => p.path));
-      const onDisk = new Set(targets.filter(([k]) => k === "problem").map(([, , rel]) => rel.replace(/\\/g, "/")));
-      for (const p of listed) {
-        if (!onDisk.has(p)) {
-          failed++;
-          console.log(`FAIL  manifest lists missing file: ${p}`);
-        }
-      }
-      for (const p of onDisk) {
-        if (!listed.has(p)) {
-          failed++;
-          console.log(`FAIL  problem file not listed in manifest: ${p}`);
-        }
-      }
-      // manifest に写したタイトル等が問題ファイルと一致しているか。
-      for (const entry of mf.problems ?? []) {
-        if (!onDisk.has(entry.path)) continue;
-        let p;
-        try {
-          p = JSON.parse(readFileSync(join(args[1], entry.path), "utf8"));
-        } catch {
-          continue; // 構文エラーは個別の検証で報告済み
-        }
-        for (const key of ["title", "difficulty", "language", "id"]) {
-          if (p[key] !== entry[key]) {
-            failed++;
-            console.log(`FAIL  manifest ${key} of ${entry.path} differs from the problem file`);
-          }
-        }
-        if (JSON.stringify(p.tags) !== JSON.stringify(entry.tags)) {
-          failed++;
-          console.log(`FAIL  manifest tags of ${entry.path} differ from the problem file`);
-        }
-      }
+      return JSON.parse(readFileSync(p, "utf8"));
     } catch {
-      // 構文エラーは個別の検証で報告済み
+      return null; // 構文エラーは個別の検証で報告済み
+    }
+  };
+  const manifest = existsSync(join(args[1], "dojo-manifest.json")) ? readJson(join(args[1], "dojo-manifest.json")) : null;
+  if (manifest && Array.isArray(manifest.problems)) {
+    const problemFiles = targets.filter(([k]) => k === "problem");
+    const allPaths = new Set(problemFiles.map(([, , rel]) => rel.replace(/\\/g, "/")));
+    const byPath = new Map();
+    for (const [, file, rel] of problemFiles) {
+      const data = readJson(file);
+      if (data) byPath.set(rel.replace(/\\/g, "/"), data);
+    }
+    for (const e of checkRepoConsistency(manifest, byPath, allPaths)) {
+      failed++;
+      console.log(`FAIL  ${e}`);
     }
   }
 }

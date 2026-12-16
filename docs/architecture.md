@@ -1,0 +1,82 @@
+# ディレクトリ構成と設計ルール
+
+リポジトリの最上位は**配布単位**で分け、アプリの中は**機能単位（package by feature）**で分ける。
+
+## 最上位
+
+```
+learning-platform/
+├── app/                    # 静的サイト（統合学習プラットフォーム＋6道場）。開発ステップ3で作成
+├── packages/
+│   └── schema/             # 共通スキーマと検証ロジック。アプリ・CLI・テンプレートで共用
+├── templates/
+│   ├── problem-repo/       # 問題リポジトリのテンプレート（ステップ2）
+│   └── progress-repo/      # 進捗管理リポジトリのテンプレート（ステップ5）
+└── docs/                   # 設計メモ
+```
+
+- 最上位を機能で分けないのは、3つが別々の場所へ配られるため。`app/` はサイトとして公開し、`templates/` は別リポジトリに切り出し、`packages/schema` はその両方に入る。
+- npm workspaces でまとめ、ルートで `npm test` を実行すると全パッケージのテストが走る。
+
+## packages/schema
+
+```
+packages/schema/
+├── schemas/                # JSON Schema 本体（problem / manifest / progress / review）
+├── src/
+│   ├── checks.js           # 整合性チェック。fs も Ajv も使わず、ブラウザと Node で共用する
+│   └── node.js             # Node 用の検証器。Ajv を実行時にコンパイルする
+├── bin/validate.mjs        # CLI（テンプレートの GitHub Actions からも使う）
+├── test/run-examples.mjs   # 記入例によるテスト
+└── examples/               # 記入例（valid / invalid）
+```
+
+- ビルドなしで動く素の JavaScript（ESM）で書く。テンプレートへそのままコピーでき、GitHub Actions でも Node だけで動かせる。
+- **ブラウザでは Ajv を実行時に使わない。** Ajv は `new Function` で検証関数を生成するため、CSP で `unsafe-eval` を禁じると動かない。アプリはビルド時に Ajv の standalone 機能で検証関数を生成して取り込み、整合性チェックは `checks.js` をそのまま使う。
+
+## app（ステップ3以降）
+
+TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけで、どこにでも置ける。
+
+```
+app/src/
+├── app/                    # 起動・ルーティング・全体レイアウト
+├── features/               # 機能ごとのまとまり
+│   ├── dashboard/          # 全体ダッシュボード、言語別・分野別の集計
+│   ├── reviews/            # 週次総評の表示、提案の採否
+│   ├── data-transfer/      # JSON エクスポート／インポート
+│   ├── settings/           # 目標問数、タイムゾーン、登録リポジトリ、トークン
+│   ├── problem-sources/    # 問題リポジトリ登録、manifest 取得、検証して取り込み
+│   ├── problem-editor/     # 問題の手動追加・編集
+│   ├── problems/           # 問題一覧と絞り込み
+│   ├── solve/              # 解答画面、ヒント開示、実行・採点
+│   └── progress/           # 解答の記録、ブラウザ内保存、進捗のプッシュ
+├── languages/              # 言語ごとの差分（設定、実行ランタイムの接続、標準コース）
+│   ├── java/
+│   └── ...
+└── shared/                 # 機能をまたいで使う部品
+    ├── github/             # GitHub REST API クライアント
+    ├── storage/            # ブラウザストレージ
+    ├── markdown/           # Markdown 表示とサニタイズ
+    ├── validation/         # 生成した検証関数と checks.js の呼び出し口
+    └── ui/                 # 汎用の UI 部品
+```
+
+ルーティングは `/` が統合学習プラットフォーム、`/dojo/:language/...` が各道場。6道場は同じ `features/` の画面を言語設定で切り替えて使い、言語ごとのコードは `languages/` にだけ置く。
+
+### 依存のルール
+
+| from ＼ to | `app/` | `features/X` | `features/Y` | `languages/` | `shared/` |
+| --- | --- | --- | --- | --- | --- |
+| `app/` | ○ | ○ | ○ | ○ | ○ |
+| `features/X` | × | ○ | 公開窓口（`index.ts`）経由のみ | ○ | ○ |
+| `languages/` | × | × | × | ○ | ○ |
+| `shared/` | × | × | × | × | ○ |
+
+- 各機能は `index.ts` で外に見せるものだけを export する。他の機能の内部ファイルを直接 import しない。
+- 機能に閉じたコンポーネント・フック・型・テストは、その機能のディレクトリに置く。2つ以上の機能で使うようになったら `shared/` に移す。
+- GitHub やストレージに触るのは `shared/github`・`shared/storage` だけにし、機能からはそれを経由する。トークンの扱いを1か所に閉じ込めるため。
+
+## templates
+
+切り出し先のリポジトリの最上位と同じ形で置く。切り出すときは、`packages/schema` の `schemas/`・`src/`・`bin/` を各テンプレートにコピーする。テンプレート側でスキーマを独自に変更しない。

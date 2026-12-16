@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// schemas/examples の記入例でスキーマを確かめる。
+// examples/ の記入例でスキーマを確かめる。
 //   valid/<kind>/...    すべて検証を通ること
 //   invalid/<kind>/...  すべて弾かれ、expected.json に書いたエラーが出ること
 // <kind> の下のパスは、リポジトリ内のパスとして整合性チェックに渡す。
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KINDS, createValidator } from "./lib/validator.mjs";
+import { KINDS, createValidator } from "../src/node.js";
 
-const root = join(fileURLToPath(import.meta.url), "..", "..", "schemas", "examples");
+const root = join(fileURLToPath(import.meta.url), "..", "..", "examples");
 const { validateFile } = createValidator();
 const expected = JSON.parse(readFileSync(join(root, "invalid", "expected.json"), "utf8"));
 
