@@ -1,0 +1,105 @@
+// 解答を記録するダイアログ。結果・理解度・メモはユーザが入れ、時間・ヒント数・コードなどは自動で入れる。
+import { useEffect, useState } from "react";
+import { Modal } from "../../shared/ui";
+import type { ProgressEntry } from "../../shared/validation";
+import { formatDuration } from "./useActiveTime";
+
+export type RecordInput = Pick<ProgressEntry, "result" | "understanding" | "memo">;
+
+const RESULTS: { value: ProgressEntry["result"]; label: string; hint: string }[] = [
+  { value: "solved", label: "解けた", hint: "自分の力で最後まで書けた" },
+  { value: "partial", label: "一部できた", hint: "ヒントや模範解答を見て仕上げた、一部だけ書けた" },
+  { value: "unsolved", label: "解けなかった", hint: "手が止まった、方針が立たなかった" },
+];
+const UNDERSTANDING = ["", "わからない", "あやふや", "なんとなく", "説明できる", "人に教えられる"];
+
+export function RecordDialog({
+  open,
+  onClose,
+  onSubmit,
+  seconds,
+  hintsUsed,
+  attempt,
+  error,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (input: RecordInput) => void;
+  seconds: number;
+  hintsUsed: number;
+  attempt: number;
+  /** 記録できなかったときの理由（検証エラーなど） */
+  error?: string | null;
+}) {
+  const [result, setResult] = useState<ProgressEntry["result"] | null>(null);
+  const [understanding, setUnderstanding] = useState<number | null>(null);
+  const [memo, setMemo] = useState("");
+  useEffect(() => {
+    if (open) {
+      setResult(null);
+      setUnderstanding(null);
+      setMemo("");
+    }
+  }, [open]);
+  const ready = result !== null && understanding !== null;
+
+  return (
+    <Modal open={open} onClose={onClose} title="解答を記録" className="record-modal">
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) onSubmit({ result, understanding, memo: memo.trim() });
+        }}
+      >
+        <fieldset className="choice-group">
+          <legend>結果</legend>
+          {RESULTS.map((r) => (
+            <label key={r.value} className="choice">
+              <input type="radio" name="result" value={r.value} checked={result === r.value} onChange={() => setResult(r.value)} />
+              <span>
+                <strong>{r.label}</strong>
+                <span className="small muted"> {r.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="choice-group">
+          <legend>理解度</legend>
+          <div className="row wrap">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className="choice choice-inline">
+                <input type="radio" name="understanding" value={n} checked={understanding === n} onChange={() => setUnderstanding(n)} />
+                <span>
+                  {n} <span className="small muted">{UNDERSTANDING[n]}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="stack-tight">
+          <span>メモ（任意）</span>
+          <textarea
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            maxLength={5000}
+            rows={4}
+            placeholder="つまずいたところ、わかったこと、次に試したいこと。週次の総評で AI が読みます"
+          />
+        </label>
+        <p className="small muted">
+          自動で記録: 所要時間 {formatDuration(seconds)}・ヒント {hintsUsed} 個・{attempt} 回目の挑戦・今のコード
+        </p>
+        {error && <p className="error small">{error}</p>}
+        <div className="row row-end">
+          <button type="button" className="secondary" onClick={onClose}>
+            やめる
+          </button>
+          <button type="submit" disabled={!ready}>
+            記録する
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

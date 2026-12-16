@@ -2,7 +2,11 @@
 // GitHub に通信できない環境（プレビュー用のアーティファクトなど）で画面を確かめるためのもの。
 import { GitHubError, type GitHubClient } from "./client";
 
-import { DEMO_REPO } from "./demo-repo";
+import { DEMO_PROGRESS_REPO, DEMO_REPO } from "./demo-repo";
+
+// 進捗管理リポジトリへの書き込み（ページを開いている間だけ）。
+const progressFiles = new Map<string, { text: string; sha: string }>();
+let shaCounter = 0;
 
 const DEMO_COMMIT = "de30".padEnd(40, "0");
 
@@ -19,8 +23,9 @@ export function createDemoClient(): GitHubClient {
   const notFound = () => new GitHubError("not-found", "デモ用ビルドでは記入例のリポジトリだけを使えます", 404);
   return {
     async getRepoInfo(repo) {
+      if (repo === DEMO_PROGRESS_REPO) return { private: true, defaultBranch: "main", canPush: true };
       if (repo !== DEMO_REPO) throw notFound();
-      return { private: false, defaultBranch: "main" };
+      return { private: false, defaultBranch: "main", canPush: false };
     },
     async getHeadCommit(repo) {
       if (repo !== DEMO_REPO) throw notFound();
@@ -33,6 +38,18 @@ export function createDemoClient(): GitHubClient {
     },
     async compareCommits() {
       return { changedPaths: [] };
+    },
+    async getLatestFile(repo, path) {
+      if (repo !== DEMO_PROGRESS_REPO) throw notFound();
+      return progressFiles.get(path) ?? null;
+    },
+    async putFile(repo, path, text, _message, sha) {
+      if (repo !== DEMO_PROGRESS_REPO) throw notFound();
+      const current = progressFiles.get(path);
+      if ((current?.sha ?? null) !== sha) throw new GitHubError("conflict", "ファイルがその間に更新されていました", 409);
+      const next = (++shaCounter).toString(16).padStart(40, "0");
+      progressFiles.set(path, { text, sha: next });
+      return next;
     },
   };
 }

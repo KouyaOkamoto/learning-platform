@@ -3,6 +3,11 @@ import { editorLanguage } from "../../languages";
 import { Markdown } from "../../shared/markdown";
 import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
 import type { CatalogItem } from "../problem-sources";
+import { PushStatus, useProgress, validateEntry } from "../progress";
+import { effectiveTimezone, getSettings } from "../settings";
+import type { ProgressEntry } from "../../shared/validation";
+import { RecordDialog, type RecordInput } from "./RecordDialog";
+import { useActiveTime } from "./useActiveTime";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { SolutionCompare } from "./SolutionCompare";
 import { editableFiles, mergeDraft, modifiedFiles, starterFiles, type FileMap } from "./workspace";
@@ -15,6 +20,14 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const [hintsShown, setHintsShown] = useState(0);
   const [checked, setChecked] = useState<boolean[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [recordedAt, setRecordedAt] = useState<Date | null>(null);
+  const timer = useActiveTime();
+  const [secondsAtOpen, setSecondsAtOpen] = useState(0);
+  const { record, statusOf } = useProgress();
+  const status = statusOf(repo, p.id);
+  const attempt = (status?.attempts ?? 0) + 1;
   const language = useMemo(() => editorLanguage(p.language), [p.language]);
   const modified = useMemo(() => modifiedFiles(p, files), [p, files]);
   const setFile = (name: string, code: string) => setFiles((fs) => (fs[name] === code ? fs : { ...fs, [name]: code }));
@@ -36,6 +49,47 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  function openRecord() {
+    setSecondsAtOpen(timer.seconds());
+    setRecordError(null);
+    setRecordOpen(true);
+  }
+
+  function submitRecord(input: RecordInput) {
+    const finishedAt = new Date();
+    const entry: ProgressEntry = {
+      problem: {
+        repository: repo,
+        id: p.id,
+        language: p.language,
+        title: p.title,
+        difficulty: p.difficulty,
+        tags: [...p.tags],
+        commit: item.commit,
+      },
+      gradingType: p.grading.type,
+      result: input.result,
+      attempts: attempt,
+      durationSeconds: Math.min(timer.seconds(), 86400),
+      hintsUsed: hintsShown,
+      understanding: input.understanding,
+      files: editableFiles(p).map((f) => ({ name: f.name, code: files[f.name] ?? "" })),
+      memo: input.memo,
+      startedAt: timer.startedAt.toISOString(),
+      finishedAt: finishedAt.toISOString(),
+    };
+    const errors = validateEntry(entry, effectiveTimezone(getSettings()));
+    if (errors.length) {
+      setRecordError(`記録できません: ${errors.join(" / ")}`);
+      return;
+    }
+    record(entry);
+    flush();
+    timer.reset();
+    setRecordedAt(finishedAt);
+    setRecordOpen(false);
+  }
+
   function flush() {
     if (!latest.current.dirty) return;
     saveDraft(repo, p.id, latest.current.files);
@@ -180,11 +234,28 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
                 clearDraft(repo, p.id);
               }}
             />
-            <button type="button" className="small" onClick={() => setCompareOpen(true)}>
+            <button type="button" className="secondary small" onClick={() => setCompareOpen(true)}>
               模範解答と比べる
+            </button>
+            <button type="button" className="small" onClick={openRecord}>
+              記録する
             </button>
           </div>
         </div>
+        {(recordedAt || status) && (
+          <div className="record-status small">
+            {recordedAt ? (
+              <span className="ok-text">記録しました（{recordedAt.toLocaleTimeString()}）。続けて解き直すと、次の挑戦として記録できます。</span>
+            ) : (
+              status && (
+                <span className="muted">
+                  これまでに {status.attempts} 回記録{status.solved ? "（解けたことあり）" : ""}
+                </span>
+              )
+            )}
+            <PushStatus compact />
+          </div>
+        )}
         {/* ファイルごとにエディタを持ち、見えていないものは隠す（タブを切り替えても元に戻す履歴が残る） */}
         {p.files.map((f) => (
           <div
@@ -209,6 +280,16 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
           </div>
         ))}
       </section>
+
+      <RecordDialog
+        open={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        onSubmit={submitRecord}
+        seconds={secondsAtOpen}
+        hintsUsed={hintsShown}
+        attempt={attempt}
+        error={recordError}
+      />
 
       <SolutionCompare
         open={compareOpen}

@@ -24,7 +24,7 @@ function fakeGitHub(commits: Record<string, Record<string, string>>, head: strin
   const calls = { files: [] as string[], compare: 0 };
   const client: GitHubClient = {
     async getRepoInfo() {
-      return { private: false, defaultBranch: "main" };
+      return { private: false, defaultBranch: "main", canPush: null };
     },
     async getHeadCommit() {
       return head;
@@ -42,6 +42,12 @@ function fakeGitHub(commits: Record<string, Record<string, string>>, head: strin
       const b = commits[headSha] ?? {};
       const paths = new Set([...Object.keys(a), ...Object.keys(b)]);
       return { changedPaths: [...paths].filter((p) => a[p] !== b[p]) };
+    },
+    async getLatestFile() {
+      throw new Error("not used");
+    },
+    async putFile() {
+      throw new Error("not used");
     },
   };
   return { client, calls };

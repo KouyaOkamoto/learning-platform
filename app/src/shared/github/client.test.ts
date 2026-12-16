@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGitHubClient, GitHubError } from "./client";
+import { createGitHubClient, decodeBase64Utf8, encodeBase64Utf8, GitHubError } from "./client";
 import { parseRepoName, type RepoName } from "./repository";
 
 const SHA = "a".repeat(40);
@@ -95,5 +95,67 @@ describe("createGitHubClient", () => {
     const f = fakeFetch(() => Response.json({ files }));
     const r = await createGitHubClient({ fetch: f }).compareCommits(repo, SHA, "b".repeat(40));
     expect(r.changedPaths).toBe(false);
+  });
+});
+
+describe("progress files", () => {
+  const text = '{"date":"2026-12-16","memo":"日本語も 😀"}\n';
+
+  it("encodes and decodes UTF-8 as Base64", () => {
+    expect(decodeBase64Utf8(encodeBase64Utf8(text))).toBe(text);
+    expect(decodeBase64Utf8(encodeBase64Utf8(text).replace(/(.{10})/g, "$1\n"))).toBe(text); // GitHub は改行入りで返す
+  });
+
+  it("reads the latest file with its SHA, and null when it does not exist", async () => {
+    const f = fakeFetch((url) =>
+      url.endsWith("/progress/2026-12-16.json")
+        ? Response.json({ type: "file", sha: "s1", size: 40, encoding: "base64", content: encodeBase64Utf8(text) })
+        : new Response("", { status: 404 }),
+    );
+    const c = createGitHubClient({ fetch: f });
+    expect(await c.getLatestFile(repo, "progress/2026-12-16.json", 1024)).toEqual({ text, sha: "s1" });
+    expect(await c.getLatestFile(repo, "progress/2026-12-17.json", 1024)).toBeNull();
+    expect(f.mock.calls[0]![0]).toBe("https://api.github.com/repos/octo/dojo-problems/contents/progress/2026-12-16.json");
+  });
+
+  it("rejects files over the size limit", async () => {
+    const f = fakeFetch(() => Response.json({ type: "file", sha: "s1", size: 5000, encoding: "base64", content: "" }));
+    await expect(createGitHubClient({ fetch: f }).getLatestFile(repo, "progress/x.json", 1024)).rejects.toMatchObject({ kind: "too-large" });
+  });
+
+  it("puts a file as Base64 with the previous SHA", async () => {
+    const f = fakeFetch(() => Response.json({ content: { sha: "s2" } }));
+    const sha = await createGitHubClient({ token: "t", fetch: f }).putFile(repo, "progress/2026-12-16.json", text, "msg", "s1");
+    expect(sha).toBe("s2");
+    const [url, init] = f.mock.calls[0]!;
+    expect(url).toBe("https://api.github.com/repos/octo/dojo-problems/contents/progress/2026-12-16.json");
+    expect(init!.method).toBe("PUT");
+    const body = JSON.parse(String(init!.body));
+    expect(body).toEqual({ message: "msg", content: encodeBase64Utf8(text), sha: "s1" });
+  });
+
+  it("omits sha when creating a file", async () => {
+    const f = fakeFetch(() => Response.json({ content: { sha: "s1" } }));
+    await createGitHubClient({ fetch: f }).putFile(repo, "progress/a.json", "{}", "msg", null);
+    expect(JSON.parse(String(f.mock.calls[0]![1]!.body))).not.toHaveProperty("sha");
+  });
+
+  it.each([409, 422])("reports %s on write as a conflict", async (status) => {
+    const f = fakeFetch(() => new Response("{}", { status }));
+    await expect(createGitHubClient({ fetch: f }).putFile(repo, "progress/a.json", "{}", "m", "old")).rejects.toMatchObject({ kind: "conflict" });
+  });
+
+  it("explains a missing write permission", async () => {
+    const f = fakeFetch(() => new Response("{}", { status: 403 }));
+    await expect(createGitHubClient({ fetch: f }).putFile(repo, "progress/a.json", "{}", "m", null)).rejects.toThrow(/書き込む権限/);
+  });
+
+  it("refuses path traversal", async () => {
+    await expect(createGitHubClient({ fetch: fakeFetch(() => new Response("")) }).putFile(repo, "../x.json", "{}", "m", null)).rejects.toThrow(/不正なパス/);
+  });
+
+  it("reads push permission from repository info", async () => {
+    const f = fakeFetch(() => Response.json({ private: true, default_branch: "main", permissions: { push: true } }));
+    expect(await createGitHubClient({ fetch: f }).getRepoInfo(repo)).toEqual({ private: true, defaultBranch: "main", canPush: true });
   });
 });

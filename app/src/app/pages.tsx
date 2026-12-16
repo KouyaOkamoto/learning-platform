@@ -9,6 +9,7 @@ import {
   type CatalogItem,
 } from "../features/problem-sources";
 import { ProblemList } from "../features/problems";
+import { ProgressSettings, TodaySummary } from "../features/progress";
 import { TokenSettings } from "../features/settings";
 import { ProblemView } from "../features/solve";
 import type { Language } from "../shared/validation";
@@ -19,9 +20,11 @@ export function HomePage() {
       <section className="card">
         <h1>統合学習プラットフォーム</h1>
         <p className="muted">
-          問題はあなたの GitHub リポジトリから取り込みます。まず <Link to="/settings">設定</Link> で問題リポジトリを登録してください。
+          問題はあなたの GitHub リポジトリから取り込み、解答の記録は進捗管理リポジトリにプッシュします。まず <Link to="/settings">設定</Link>{" "}
+          でリポジトリを登録してください。
         </p>
       </section>
+      <TodaySummary />
       <section className="dojo-grid">
         {LANGUAGES.map((l) => (
           <DojoCard key={l.id} language={l.id} name={l.name} available={l.available} />
@@ -127,6 +130,7 @@ export function SettingsPage() {
     <div className="stack">
       <h1>設定</h1>
       <RepositoryManager />
+      <ProgressSettings />
       <TokenSettings />
     </div>
   );
