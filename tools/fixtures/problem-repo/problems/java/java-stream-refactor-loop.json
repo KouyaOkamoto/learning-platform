@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "java-stream-refactor-loop",
+  "language": "java",
+  "title": "for 文の集計を Stream に書き換える",
+  "difficulty": 3,
+  "tags": [
+    "Stream API",
+    "リファクタリング"
+  ],
+  "estimatedMinutes": 20,
+  "statement": "次のメソッドは、注文の一覧から「金額が1000以上の注文の、顧客ごとの件数」を求めています。同じ結果を返すように Stream API で書き換えてください。\n\n書き換えたあと、元の for 文と比べて読みやすくなった点と、逆にわかりにくくなった点を1つずつメモに書きましょう。\n",
+  "files": [
+    {
+      "name": "Report.java",
+      "code": "import java.util.*;\n\nrecord Order(String customer, int amount) {}\n\nclass Report {\n    static Map<String, Integer> countLargeOrders(List<Order> orders) {\n        Map<String, Integer> result = new HashMap<>();\n        for (Order o : orders) {\n            if (o.amount() >= 1000) {\n                result.put(o.customer(), result.getOrDefault(o.customer(), 0) + 1);\n            }\n        }\n        return result;\n    }\n}\n"
+    }
+  ],
+  "grading": {
+    "type": "self",
+    "reviewCriteria": [
+      "filter で金額1000以上の注文だけに絞っているか",
+      "groupingBy で顧客ごとにまとめ、件数を数えているか",
+      "戻り値の型 Map<String, Integer> を保っているか（counting() の Long をどう扱ったか説明できるか）",
+      "読みやすくなった点とわかりにくくなった点を、具体的にメモできているか"
+    ]
+  },
+  "hints": [
+    "filter → collect(groupingBy(...)) の順に組み立てます。",
+    "counting() は Long を返します。Integer が必要なら summingInt(o -> 1) か collectingAndThen を使います。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "Report.java",
+        "code": "static Map<String, Integer> countLargeOrders(List<Order> orders) {\n    return orders.stream()\n        .filter(o -> o.amount() >= 1000)\n        .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(o -> 1)));\n}\n"
+      }
+    ],
+    "explanation": "summingInt(o -> 1) を使うと、件数を Integer のまま数えられます。"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "既存の for 文の集計を Stream に置き換える判断を練習する",
+    "basedOnReview": null
+  }
+}

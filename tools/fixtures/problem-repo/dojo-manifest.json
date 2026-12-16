@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "repository": "example-user/dojo-problems",
+  "problems": [
+    {
+      "id": "java-stream-word-count",
+      "language": "java",
+      "path": "problems/java/java-stream-word-count.json",
+      "title": "単語の出現回数を数える",
+      "difficulty": 2,
+      "tags": [
+        "Stream API",
+        "Collector"
+      ]
+    },
+    {
+      "id": "java-stream-average-by-dept",
+      "language": "java",
+      "path": "problems/java/java-stream-average-by-dept.json",
+      "title": "部署ごとの平均給与",
+      "difficulty": 3,
+      "tags": [
+        "Stream API",
+        "Collector",
+        "record"
+      ]
+    },
+    {
+      "id": "java-stream-refactor-loop",
+      "language": "java",
+      "path": "problems/java/java-stream-refactor-loop.json",
+      "title": "for 文の集計を Stream に書き換える",
+      "difficulty": 3,
+      "tags": [
+        "Stream API",
+        "リファクタリング"
+      ]
+    },
+    {
+      "id": "python-dict-word-freq",
+      "language": "python",
+      "path": "problems/python/python-dict-word-freq.json",
+      "title": "最も多く出てくる単語",
+      "difficulty": 2,
+      "tags": [
+        "辞書",
+        "文字列"
+      ]
+    },
+    {
+      "id": "c-reverse-array",
+      "language": "c",
+      "path": "problems/c/c-reverse-array.json",
+      "title": "配列を逆順に出力する",
+      "difficulty": 1,
+      "tags": [
+        "配列",
+        "ループ"
+      ]
+    },
+    {
+      "id": "javascript-array-chunk",
+      "language": "javascript",
+      "path": "problems/javascript/javascript-array-chunk.json",
+      "title": "配列を同じ長さに分ける",
+      "difficulty": 1,
+      "tags": [
+        "配列",
+        "ループ"
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-16T18:00:00+09:00"
+}

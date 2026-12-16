@@ -1,0 +1,10 @@
+{
+  "name": "dojo-schema",
+  "private": true,
+  "type": "module",
+  "description": "learning-platform の packages/schema から自動でコピーしたもの。直接編集しないこと。",
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

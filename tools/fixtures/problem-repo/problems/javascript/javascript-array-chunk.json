@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-array-chunk",
+  "language": "javascript",
+  "title": "配列を同じ長さに分ける",
+  "difficulty": 1,
+  "tags": [
+    "配列",
+    "ループ"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "配列 `array` を、長さ `size` ずつの配列に分けて返す関数 `chunk(array, size)` を書いてください。最後のかたまりは `size` より短くてもかまいません。\n\n## 制約\n\n- `size` は 1 以上の整数\n- 元の配列は書き換えない\n\n## 例\n\n```js\nchunk([1, 2, 3, 4, 5], 2) // => [[1,2],[3,4],[5]]\n```\n",
+  "files": [
+    {
+      "name": "solution.js",
+      "code": "export function chunk(array, size) {\n  // ここに書く\n}\n"
+    }
+  ],
+  "grading": {
+    "type": "function",
+    "testCases": [
+      {
+        "name": "例1",
+        "call": "chunk([1, 2, 3, 4, 5], 2)",
+        "expected": "[[1,2],[3,4],[5]]"
+      },
+      {
+        "name": "割り切れる",
+        "call": "chunk([1, 2, 3, 4], 2)",
+        "expected": "[[1,2],[3,4]]"
+      },
+      {
+        "name": "空の配列",
+        "call": "chunk([], 3)",
+        "expected": "[]",
+        "hidden": true
+      },
+      {
+        "name": "size が長さより大きい",
+        "call": "chunk([\"a\", \"b\"], 5)",
+        "expected": "[[\"a\",\"b\"]]",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "for 文で i を size ずつ増やし、slice(i, i + size) を集めます。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "solution.js",
+        "code": "export function chunk(array, size) {\n  const result = [];\n  for (let i = 0; i < array.length; i += size) {\n    result.push(array.slice(i, i + size));\n  }\n  return result;\n}\n"
+      }
+    ]
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "slice とループで配列を分割する",
+    "basedOnReview": null
+  }
+}

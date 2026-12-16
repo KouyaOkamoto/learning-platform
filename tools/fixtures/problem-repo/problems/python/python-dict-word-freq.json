@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "python-dict-word-freq",
+  "language": "python",
+  "title": "最も多く出てくる単語",
+  "difficulty": 2,
+  "tags": [
+    "辞書",
+    "文字列"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "空白区切りの英単語の文字列 `text` を受け取り、最も多く出てくる単語と回数を `(単語, 回数)` のタプルで返す関数 `most_common_word(text)` を書いてください。回数が同じ単語が複数あるときは、辞書順で最初の単語を返します。\n\n## 制約\n\n- `text` は英小文字の単語が1個以上、半角空白1つで区切られた文字列\n\n## 例\n\n```python\nmost_common_word(\"b a b a c\")  # => ('a', 2)\n```\n",
+  "files": [
+    {
+      "name": "solution.py",
+      "code": "def most_common_word(text):\n    words = text.split()\n    # ここに書く\n"
+    }
+  ],
+  "grading": {
+    "type": "function",
+    "testCases": [
+      {
+        "name": "例1",
+        "call": "most_common_word(\"b a b a c\")",
+        "expected": "('a', 2)"
+      },
+      {
+        "name": "単独最多",
+        "call": "most_common_word(\"x y y z\")",
+        "expected": "('y', 2)",
+        "hidden": true
+      },
+      {
+        "name": "1語だけ",
+        "call": "most_common_word(\"solo\")",
+        "expected": "('solo', 1)",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "collections.Counter が使えます。",
+    "max の key に (-回数, 単語) を使うと同点の扱いを1行で書けます。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "solution.py",
+        "code": "from collections import Counter\n\n\ndef most_common_word(text):\n    counts = Counter(text.split())\n    return min(counts.items(), key=lambda kv: (-kv[1], kv[0]))\n"
+      }
+    ],
+    "explanation": "Counter で数えてから、(-回数, 単語) が最小のものを選ぶと、回数が多い順・同点なら辞書順の先頭が取れます。"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "辞書による集計と、同点時の並べ方を身につける",
+    "basedOnReview": null
+  }
+}

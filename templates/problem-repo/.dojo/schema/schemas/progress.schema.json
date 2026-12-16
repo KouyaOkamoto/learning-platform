@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:useclaude-dojo:schema:progress",
+  "title": "Daily progress",
+  "description": "進捗管理リポジトリの progress/YYYY-MM-DD.json。1日1ファイル。entries は道場画面が書き、dailyCheck だけをAIが書く。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "date", "timezone", "dailyGoal", "entries", "dailyCheck"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "date": {
+      "description": "timezone で見た日付。ファイル名と一致させる。",
+      "type": "string",
+      "format": "date"
+    },
+    "timezone": {
+      "description": "IANA タイムゾーン名（例: Asia/Tokyo）",
+      "type": "string",
+      "pattern": "^(UTC|[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){1,2})$"
+    },
+    "dailyGoal": {
+      "description": "その日の目標問数",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "entries": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "dailyCheck": {
+      "description": "AIの日次チェック欄。未実施なら null。",
+      "oneOf": [{ "$ref": "#/$defs/dailyCheck" }, { "type": "null" }]
+    }
+  },
+  "$defs": {
+    "language": {
+      "type": "string",
+      "enum": ["java", "c", "cpp", "csharp", "python", "javascript"]
+    },
+    "problemRef": {
+      "description": "解いた問題。タイトルとタグを写しておき、進捗管理リポジトリだけで内容がわかるようにする。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "id", "language", "title", "difficulty", "tags", "commit"],
+      "properties": {
+        "repository": {
+          "description": "問題リポジトリの owner/repo。標準コースは @standard、画面で手動追加した問題は @local。",
+          "type": "string",
+          "pattern": "^(@standard|@local|[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100})$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+        },
+        "language": { "$ref": "#/$defs/language" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+        },
+        "commit": {
+          "description": "取得時の問題リポジトリのコミットSHA。@standard / @local は null。",
+          "oneOf": [
+            { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "entry": {
+      "description": "1回の解答の記録。道場画面が書き、AIは書き換えない。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem",
+        "gradingType",
+        "result",
+        "attempts",
+        "durationSeconds",
+        "hintsUsed",
+        "understanding",
+        "files",
+        "memo",
+        "finishedAt"
+      ],
+      "properties": {
+        "problem": { "$ref": "#/$defs/problemRef" },
+        "gradingType": { "enum": ["io", "function", "self"] },
+        "result": {
+          "description": "solved: 正解／できた、partial: 一部できた、unsolved: できなかった",
+          "enum": ["solved", "partial", "unsolved"]
+        },
+        "attempts": { "description": "試行回数", "type": "integer", "minimum": 1, "maximum": 1000 },
+        "durationSeconds": { "description": "所要時間（秒）", "type": "integer", "minimum": 0, "maximum": 86400 },
+        "hintsUsed": { "description": "開示したヒント数", "type": "integer", "minimum": 0, "maximum": 10 },
+        "understanding": { "description": "理解度の自己評価（1〜5）", "type": "integer", "minimum": 1, "maximum": 5 },
+        "files": {
+          "description": "提出コード。書き換えられるファイルだけ（readOnly のファイルは含めない）。",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "code"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}\\.(java|c|h|cpp|hpp|cs|py|js)$" },
+              "code": { "type": "string", "maxLength": 50000 }
+            }
+          }
+        },
+        "memo": { "type": "string", "maxLength": 5000 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "finishedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "dailyCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkedAt", "checkedBy", "goalMet", "comment"],
+      "properties": {
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "checkedBy": { "description": "チェックしたAIの名前", "type": "string", "minLength": 1, "maxLength": 60 },
+        "goalMet": { "type": "boolean" },
+        "comment": { "description": "一言コメント", "type": "string", "maxLength": 500 }
+      }
+    }
+  }
+}

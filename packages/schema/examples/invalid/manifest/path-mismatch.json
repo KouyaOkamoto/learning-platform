@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "repository": "example-user/dojo-problems",
+  "updatedAt": "2026-12-16T09:00:00+09:00",
+  "problems": [
+    {
+      "id": "java-fizzbuzz",
+      "language": "java",
+      "path": "problems/python/java-fizzbuzz.json",
+      "title": "FizzBuzz",
+      "difficulty": 1,
+      "tags": [
+        "ループ",
+        "条件分岐"
+      ]
+    },
+    {
+      "id": "java-record-refactor",
+      "language": "java",
+      "path": "problems/java/java-record-refactor.json",
+      "title": "DTOクラスを record に書き換える",
+      "difficulty": 3,
+      "tags": [
+        "record",
+        "リファクタリング"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "java-stream-average-by-dept",
+  "language": "java",
+  "title": "部署ごとの平均給与",
+  "difficulty": 3,
+  "tags": [
+    "Stream API",
+    "Collector",
+    "record"
+  ],
+  "estimatedMinutes": 25,
+  "statement": "社員（`Employee`）のリストが与えられます。部署ごとの平均給与を求める `Solution.averageByDept` を書いてください。\n\n- 戻り値は `Map<String, Long>`。キーは部署名、値は平均給与（小数点以下は切り捨て）\n- 部署名の辞書順に並んだ Map を返す（`TreeMap` など）\n- `Employee` は別のファイル（`Employee.java`）にあります。タブで開いて中身を確かめてください。書き換えはできません\n\n## 制約\n\n- 社員は 0 人以上 1000 人以下\n- 給与は 1 以上 10000000 以下\n\n## 例\n\n```java\nSolution.averageByDept(List.of(\n    new Employee(\"dev\", 500), new Employee(\"sales\", 300),\n    new Employee(\"dev\", 600), new Employee(\"sales\", 400)))\n// => {\"dev\"=550, \"sales\"=350}\n```\n",
+  "files": [
+    {
+      "name": "solution.py",
+      "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        // ここに書く\n        return null;\n    }\n}\n"
+    },
+    {
+      "name": "Employee.java",
+      "code": "/** 社員。部署名と給与を持つ。 */\npublic record Employee(String dept, long salary) { }\n",
+      "readOnly": true
+    }
+  ],
+  "grading": {
+    "type": "function",
+    "testCases": [
+      {
+        "name": "例1",
+        "call": "Solution.averageByDept(List.of(new Employee(\"dev\", 500), new Employee(\"sales\", 300), new Employee(\"dev\", 600), new Employee(\"sales\", 400)))",
+        "expected": "{\"dev\"=550, \"sales\"=350}"
+      },
+      {
+        "name": "切り捨て",
+        "call": "Solution.averageByDept(List.of(new Employee(\"ops\", 1), new Employee(\"ops\", 2)))",
+        "expected": "{\"ops\"=1}",
+        "hidden": true
+      },
+      {
+        "name": "大きい給与",
+        "call": "Solution.averageByDept(List.of(new Employee(\"hr\", 10000000), new Employee(\"hr\", 10000000), new Employee(\"hr\", 9999999)))",
+        "expected": "{\"hr\"=9999999}",
+        "hidden": true
+      },
+      {
+        "name": "社員なし",
+        "call": "Solution.averageByDept(List.of())",
+        "expected": "{}"
+      }
+    ]
+  },
+  "hints": [
+    "groupingBy の第2引数に TreeMap::new を渡すと、部署名の辞書順の Map になります。",
+    "averagingLong は Double を返します。collectingAndThen で (long) に変換できます。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "solution.py",
+        "code": "import java.util.*;\nimport java.util.stream.*;\n\npublic class Solution {\n\n    static Map<String, Long> averageByDept(List<Employee> employees) {\n        return employees.stream()\n            .collect(Collectors.groupingBy(\n                Employee::dept,\n                TreeMap::new,\n                Collectors.collectingAndThen(Collectors.averagingLong(Employee::salary), a -> (long) Math.floor(a))));\n    }\n}\n"
+      }
+    ],
+    "explanation": "groupingBy(分類, Mapの作り方, 下流コレクタ) の3引数版を使います。collectingAndThen で、平均（Double）を切り捨てた long に変換しています。"
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-16",
+    "purpose": "下流コレクタ averagingLong とメソッド参照で集計する",
+    "basedOnReview": null
+  }
+}

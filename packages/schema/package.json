@@ -1,0 +1,24 @@
+{
+  "name": "@learning-platform/schema",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "共通 JSON Schema と検証ロジック。道場アプリ・CLI・テンプレートで共用する",
+  "exports": {
+    ".": "./src/checks.js",
+    "./harness": "./src/harness.js",
+    "./node": "./src/node.js",
+    "./schemas/*": "./schemas/*"
+  },
+  "bin": {
+    "dojo-validate": "./bin/validate.mjs"
+  },
+  "scripts": {
+    "test": "node test/run-examples.mjs && node test/harness.test.mjs",
+    "validate": "node bin/validate.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}
