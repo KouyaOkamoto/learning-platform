@@ -9,6 +9,7 @@ export type { WeeklyReview } from "./generated/types/review";
 export type { Kind };
 export { SIZE_LIMITS };
 export { checkRepoConsistency, normalizeOutput } from "@learning-platform/schema";
+export { SCHEMA_FINGERPRINT } from "./generated/fingerprint";
 
 export type Language = "java" | "c" | "cpp" | "csharp" | "python" | "javascript";
 

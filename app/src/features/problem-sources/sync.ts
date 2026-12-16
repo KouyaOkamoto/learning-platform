@@ -2,6 +2,7 @@
 // 前回のキャッシュがあれば、コミット間で変わったファイルだけを取り直して API の利用回数を抑える。
 import { GitHubError, type GitHubClient, type RepoName } from "../../shared/github";
 import {
+  SCHEMA_FINGERPRINT,
   SIZE_LIMITS,
   checkRepoConsistency,
   parseAndValidate,
@@ -21,6 +22,8 @@ export interface InvalidProblem {
 
 export interface RepoCache {
   repo: RepoName;
+  /** 取り込んだときの検証の規則の指紋（SCHEMA_FINGERPRINT）。今の規則と違うキャッシュは使わない。 */
+  schema: string;
   /** 取り込んだ時点のコミット SHA。進捗の記録に残す。 */
   commit: string;
   /** 問題を取り込んだ日時 */
@@ -52,12 +55,21 @@ export interface SyncResult {
 
 const CONCURRENCY = 6;
 
+/**
+ * 今の検証の規則で取り込んだキャッシュか。アプリの更新でスキーマが変わると、
+ * 古いキャッシュの問題は今の画面が期待する形と違うことがあるので、使わずに取り込み直す。
+ */
+export function isCurrentCache(cache: RepoCache | undefined | null): cache is RepoCache {
+  return !!cache && cache.schema === SCHEMA_FINGERPRINT;
+}
+
 export async function syncRepository(
   client: GitHubClient,
   repo: RepoName,
-  previous: RepoCache | undefined,
+  previousCache: RepoCache | undefined,
   now: () => Date = () => new Date(),
 ): Promise<SyncResult> {
+  const previous = isCurrentCache(previousCache) ? previousCache : undefined;
   const commit = await client.getHeadCommit(repo);
   const timestamp = now().toISOString();
   if (previous && previous.commit === commit) {
@@ -133,7 +145,7 @@ export async function syncRepository(
   }
 
   return {
-    cache: { repo, commit, syncedAt: timestamp, checkedAt: timestamp, problems, invalid, warnings },
+    cache: { repo, schema: SCHEMA_FINGERPRINT, commit, syncedAt: timestamp, checkedAt: timestamp, problems, invalid, warnings },
     fetched: toFetch.length,
   };
 }

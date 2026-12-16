@@ -43,6 +43,8 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
 - **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。
 - **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
 - **問題はファイルの組で持つ。** エディタはファイルごとのタブで切り替え、ファイルごとにエディタを持つ（タブを切り替えても元に戻す履歴が残る）。下書きは `{ files: { ファイル名: コード } }` で保存し、問題の更新でファイルが増減しても今あるファイルの分だけ使う（`features/solve/workspace.ts`）。
+- **問題のキャッシュには検証の規則の指紋を記録する。** 指紋はビルド時にスキーマと `checks.js` から計算する（`SCHEMA_FINGERPRINT`）。アプリの更新で規則が変わったら、ブラウザに残った古いキャッシュは使わずに、すべて取り込み直す。コミットが変わらなくても取り込み直すので、古い形のデータで画面が壊れない。
+- **表示中の例外はルートの errorElement で受け止める。** ヘッダーを残したまま、再読み込みとトップへ戻る導線を出す。
 - **関数呼び出しの採点のハーネスは `packages/schema/src/harness.js` に置く。** 問題リポジトリの解答チェックと、道場のブラウザでの採点（ステップ8）で同じものを使う。
 - **検証**: `scripts/gen-validation.mjs` がスキーマから検証関数（Ajv standalone）と TypeScript の型を `src/shared/validation/generated/` に生成する（コミットしない）。`dev`・`build`・`test` の前に自動で実行される。
 - **保存先**: 設定・登録リポジトリ・解答の下書きは localStorage、取り込んだ問題は IndexedDB。どちらも使えなければメモリに置き、画面で知らせる。

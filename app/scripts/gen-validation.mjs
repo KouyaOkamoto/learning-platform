@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // packages/schema のスキーマから、ブラウザ用の検証関数と TypeScript の型を生成する。
 // ブラウザでは CSP（unsafe-eval 禁止）のため Ajv を実行時にコンパイルできないので、ビルド時に生成しておく。
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -75,4 +77,14 @@ for (const kind of KINDS) {
   });
   writeFileSync(join(outDir, "types", `${kind}.ts`), header + ts);
 }
-console.log(`generated validators and types for ${KINDS.join(", ")}`);
+// 検証の規則（スキーマと整合性チェック）の指紋。ブラウザに保存した問題のキャッシュに記録し、
+// 規則が変わったら古いキャッシュを使わずに取り込み直す（古い形のデータで画面が壊れないように）。
+const checksSource = readFileSync(createRequire(import.meta.url).resolve("@learning-platform/schema"), "utf8");
+const fingerprint = createHash("sha256")
+  .update(JSON.stringify(KINDS.map((k) => schemas[k])))
+  .update(checksSource)
+  .digest("hex")
+  .slice(0, 16);
+writeFileSync(join(outDir, "fingerprint.ts"), header + `export const SCHEMA_FINGERPRINT = "${fingerprint}";\n`);
+
+console.log(`generated validators and types for ${KINDS.join(", ")} (fingerprint ${fingerprint})`);

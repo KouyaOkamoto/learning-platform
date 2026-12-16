@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createClient, DEMO_REPO, GitHubError, IS_DEMO, parseRepoName, type RepoName } from "../../shared/github";
 import { openStore, readLocal, writeLocal, type KeyValueStore } from "../../shared/storage";
 import { getSettings } from "../settings";
-import { SyncError, syncRepository, type RepoCache } from "./sync";
+import { isCurrentCache, SyncError, syncRepository, type RepoCache } from "./sync";
 
 const REPOS_KEY = "problemRepos";
 /** 前回の確認からこの時間が過ぎていれば、起動時に更新を確かめる。 */
@@ -72,7 +72,8 @@ export function ProblemSourcesProvider({ children }: { children: ReactNode }) {
       const loaded: Record<string, RepoCache> = {};
       for (const repo of repoNames) {
         const c = await store.get(repo);
-        if (c) loaded[repo] = c;
+        // 前の版のアプリが保存した、今と形の違うキャッシュは表示に使わない（下で取り込み直す）。
+        if (isCurrentCache(c)) loaded[repo] = c;
       }
       if (cancelled) return;
       cachesRef.current = loaded;

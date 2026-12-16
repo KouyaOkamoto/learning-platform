@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GitHubError, type GitHubClient, type RepoName } from "../../shared/github";
-import { SyncError, syncRepository } from "./sync";
+import { isCurrentCache, SyncError, syncRepository, type RepoCache } from "./sync";
 
 const repo = "example-user/dojo-problems" as RepoName;
 const fixtureDir = join(__dirname, "../../../../tools/fixtures/problem-repo");
@@ -101,6 +101,21 @@ describe("syncRepository", () => {
     expect(calls.files).toEqual([]);
     expect(second.cache.checkedAt).toBe("2026-12-16T10:00:00.000Z");
     expect(second.cache.syncedAt).toBe(first.cache.syncedAt);
+  });
+
+  it("refetches everything when the cache was made under older validation rules", async () => {
+    const { client, calls } = fakeGitHub({ [C1]: loadFixture() }, C1);
+    const first = await syncRepository(client, repo, undefined, fixedNow);
+    expect(isCurrentCache(first.cache)).toBe(true);
+    // 前の版のアプリが保存したキャッシュ（同じコミットだが、問題が古い形）
+    const stale = { ...first.cache, schema: "old-rules", problems: first.cache.problems.map(({ files: _, ...rest }) => rest) } as unknown as RepoCache;
+    expect(isCurrentCache(stale)).toBe(false);
+    expect(isCurrentCache({ ...first.cache, schema: undefined } as unknown as RepoCache)).toBe(false);
+    calls.files.length = 0;
+    const second = await syncRepository(client, repo, stale, fixedNow);
+    expect(calls.files).toHaveLength(7);
+    expect(second.cache.problems.every((p) => Array.isArray(p.files))).toBe(true);
+    expect(isCurrentCache(second.cache)).toBe(true);
   });
 
   it("refetches only changed problems on a new commit", async () => {

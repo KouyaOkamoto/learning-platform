@@ -1,4 +1,5 @@
 import { createHashRouter } from "react-router-dom";
+import { ErrorPage } from "./ErrorPage";
 import { Layout } from "./Layout";
 import { DojoPage, HomePage, NotFoundPage, ProblemPage, SettingsPage } from "./pages";
 
@@ -7,11 +8,17 @@ export const router = createHashRouter([
   {
     element: <Layout />,
     children: [
-      { path: "/", element: <HomePage /> },
-      { path: "/settings", element: <SettingsPage /> },
-      { path: "/dojo/:language", element: <DojoPage /> },
-      { path: "/dojo/:language/:owner/:repo/:id", element: <ProblemPage /> },
-      { path: "*", element: <NotFoundPage /> },
+      {
+        // ヘッダーを残したまま、中身だけをエラー表示に差し替える
+        errorElement: <ErrorPage />,
+        children: [
+          { path: "/", element: <HomePage /> },
+          { path: "/settings", element: <SettingsPage /> },
+          { path: "/dojo/:language", element: <DojoPage /> },
+          { path: "/dojo/:language/:owner/:repo/:id", element: <ProblemPage /> },
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]);
