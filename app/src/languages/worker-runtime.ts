@@ -1,6 +1,6 @@
-// Web Worker で動く実行環境（Python など）との橋渡し。public/runtime/<言語>/worker.js を Worker として開く。
-// Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（public/runtime/<言語>/index.html。言語の実行環境の
-// 配布元だけを許す CSP を持つ）の中で作る。道場の画面の CSP は変えない。
+// Web Worker で動く実行環境（Python・JavaScript）との橋渡し。
+// Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（public/runtime/<言語>/index.html。言語の実行環境に
+// 要るものだけを許す CSP を持つ）の中で作る。道場の画面の CSP は変えない。
 // Worker は「構文の確認（check）」と「1回の実行（run）」だけを受け持ち、時間はこちらで計る。
 // 制限時間を過ぎたら Worker を止めて（terminate）作り直す。無限ループでも画面は止まらない。
 import type { CompileDiagnostic, ExecutionRequest, ExecutionResult, ProgramRun, Runtime, RuntimeStatus } from "./runtime";
@@ -24,17 +24,23 @@ export class WorkerRuntime implements Runtime {
 
   #frame: Promise<Window> | null = null;
 
-  /** dir: public/ からの場所（runtime/python など）。index.html と worker.js を置く */
+  /**
+   * framePath: Worker の持ち主になる iframe のページ（public/ からの場所）。
+   * workerUrl: Worker のスクリプト（public/ からの場所、または絶対 URL）。モジュールの Worker として開く。
+   * recycle: 実行のたびに Worker を作り直す（グローバル変数を次の実行に残さない。起動の速い言語向け）。
+   */
   constructor(
-    private readonly dir: string,
+    private readonly framePath: string,
+    private readonly workerUrl: string,
     private readonly label: string,
+    private readonly options: { recycle?: boolean } = {},
   ) {}
 
   /** Worker の持ち主になる iframe を開く（一度だけ）。 */
   #frameWindow(): Promise<Window> {
     this.#frame ??= new Promise<Window>((resolve, reject) => {
       const frame = document.createElement("iframe");
-      frame.src = new URL(`${this.dir}/index.html`, document.baseURI).href;
+      frame.src = new URL(this.framePath, document.baseURI).href;
       frame.title = `${this.label} の実行環境`;
       frame.tabIndex = -1;
       frame.setAttribute("aria-hidden", "true");
@@ -65,10 +71,10 @@ export class WorkerRuntime implements Runtime {
     for (const fn of this.#listeners) fn(s);
   }
 
-  /** Worker を作り、読み込みが終わるまで待つ。 */
-  #spawn(): Promise<void> {
+  /** Worker を作り、読み込みが終わるまで待つ。quiet: 作り直しを画面に出さない（recycle のとき） */
+  #spawn(quiet = false): Promise<void> {
     if (this.#ready) return this.#ready;
-    this.#set({ state: "loading", message: `${this.label} の実行環境を準備中…` });
+    if (!quiet) this.#set({ state: "loading", message: `${this.label} の実行環境を準備中…` });
     this.#ready = this.#frameWindow().then((win) => this.#startWorker(win));
     this.#ready.catch((err: Error) => {
       this.#kill();
@@ -80,7 +86,7 @@ export class WorkerRuntime implements Runtime {
   #startWorker(win: Window): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const WorkerInFrame = (win as unknown as { Worker: typeof Worker }).Worker;
-      const worker = new WorkerInFrame(new URL(`${this.dir}/worker.js`, document.baseURI).href, { type: "module" });
+      const worker = new WorkerInFrame(new URL(this.workerUrl, document.baseURI).href, { type: "module" });
       this.#worker = worker;
       worker.onmessage = (e: MessageEvent) => {
         const m = e.data as { type?: string; state?: RuntimeStatus["state"]; message?: string; id?: number; value?: unknown; error?: string };
@@ -158,7 +164,7 @@ export class WorkerRuntime implements Runtime {
           runs.push({ status: "error", error: "時間切れが続いたため、実行していません", stdout: "", truncated: false, runMs: 0 });
           continue;
         }
-        await this.#spawn();
+        await this.#spawn(this.options.recycle);
         const r = await this.#call<ProgramRun>({ type: "run", files: req.files, entry: req.entry, input }, req.limitMs + GRACE_MS);
         if (r === TIMEOUT) {
           timeouts++;
@@ -168,9 +174,10 @@ export class WorkerRuntime implements Runtime {
           continue;
         }
         runs.push(r);
+        if (this.options.recycle) this.#kill();
       }
       // 時間切れで作り直していたら、次に備えて読み込んでおく
-      if (!this.#worker) void this.#spawn().catch(() => {});
+      if (!this.#worker) void this.#spawn(this.options.recycle).catch(() => {});
       return { phase: "run", ok: true, diagnostics, runs, totalMs: Math.round(performance.now() - started) };
     } catch (err) {
       return { phase: "internal", ok: false, error: (err as Error).message };

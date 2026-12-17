@@ -131,7 +131,9 @@ for _i, _call in enumerate(${JSON.stringify(testCases.map((t) => t.call))}):
   }
   if (language === "javascript") {
     const modules = files.filter((f) => f.name.endsWith(".js")).map((f) => f.name);
-    const code = `const ns = Object.assign({}, ...(await Promise.all(${JSON.stringify(modules)}.map((f) => import("./" + f)))));
+    // import の行き先は文字列のまま書く（ブラウザの道場は import の行き先を読み取ってファイルにつなぐため）
+    const imports = modules.map((f) => `import(${JSON.stringify("./" + f)})`).join(", ");
+    const code = `const ns = Object.assign({}, ...(await Promise.all([${imports}])));
 const keys = Object.keys(ns);
 const calls = ${JSON.stringify(testCases.map((t) => t.call))};
 for (let i = 0; i < calls.length; i++) {

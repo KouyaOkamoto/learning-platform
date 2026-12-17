@@ -44,7 +44,7 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
 - **公開**: main に入ると `.github/workflows/pages.yml` が本番ビルドを GitHub Pages に置く（Settings → Pages の Source は「GitHub Actions」）。
 
 - **ルーティング**: ハッシュ方式（`#/dojo/java`）。サーバー側の設定なしで、どの URL の下に置いても動く。出力は相対パス（`base: "./"`）。
-- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。言語の実行環境のページ（`public/runtime/java/index.html`・`public/runtime/python/index.html`）だけは別の CSP を持つ（下の「コードの実行」）。
+- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。言語の実行環境のページ（`public/runtime/<言語>/index.html`）だけは別の CSP を持つ（下の「コードの実行」）。
 - **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
 - **問題はファイルの組で持つ。** エディタはファイルごとのタブで切り替え、ファイルごとにエディタを持つ（タブを切り替えても元に戻す履歴が残る）。下書きは `{ files: { ファイル名: コード } }` で保存し、問題の更新でファイルが増減しても今あるファイルの分だけ使う（`features/solve/workspace.ts`）。
 - **問題のキャッシュには検証の規則の指紋を記録する。** 指紋はビルド時にスキーマと `checks.js` から計算する（`SCHEMA_FINGERPRINT`）。アプリの更新で規則が変わったら、ブラウザに残った古いキャッシュは使わずに、すべて取り込み直す。コミットが変わらなくても取り込み直すので、古い形のデータで画面が壊れない。
@@ -59,6 +59,11 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
   - Python は Pyodide（ブラウザ内の Python 3.14。WebAssembly）を Web Worker で動かす（`public/runtime/python/worker.js`、`languages/worker-runtime.ts`）。Pyodide は配布元（`cdn.jsdelivr.net`）から読み込む。Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（`public/runtime/python/index.html`。`cdn.jsdelivr.net` と `wasm-unsafe-eval` だけを許す CSP を持ち、スクリプトは持たない）の中で、道場の画面から Worker を作る。道場の画面の CSP は変えない。Worker の中からは localStorage（トークンの置き場所）に触れない。
   - Worker は構文の確認と1回の実行だけを受け持ち、時間はメインスレッドで計る。制限時間を過ぎたら Worker を止めて（terminate）作り直すので、無限ループでも画面は止まらない。1回の採点で3回時間切れになったら、残りは実行しない（作り直すたびに読み込みに 2 秒ほどかかるため）。実行のたびにユーザのモジュールを読み込み直す。標準出力は Java と同じく 64 KB で切る。
   - Pyodide の `pyodide.js` を `importScripts` で読む書き方は、この環境では読み込みに失敗したので、モジュールの Worker から `pyodide.mjs` を import する。
+  - JavaScript は、Node.js のまねをする Web Worker で動かす（`languages/javascript/`。Worker は Vite がビルドする）。iframe（`public/runtime/javascript/index.html`）の CSP は、ユーザのコードを動かすための `unsafe-eval` と `blob:` のモジュールだけを許し、外への通信（`connect-src`）は許さない。
+    - 学習の問題に要る分だけ Node.js をまねる（`node-shim.ts`）: `console.log` の表示（`util.format`・`inspect` のおおよその形。よく使う形は本物の Node.js と同じ文字列になることをテストで確かめる）、標準入力（`require("fs").readFileSync(0)`・`readline`・`process.stdin`）、`process`・`Buffer`・`events` の一部。それ以外の組み込みモジュールや npm のパッケージは使えない。
+    - ファイルは acorn で読み、Node.js と同じく `.js` は CommonJS として読めなければ ES モジュールとして扱う（`modules.ts`）。ES モジュールは import の行き先を blob URL に書き換えて読み込み、CommonJS は関数で包んで `require` を渡す。構文の誤りは acorn の行・列で出す。
+    - 実行のたびに Worker を作り直す（グローバル変数が次の実行に残らない。起動は数十ミリ秒）。タイマーと標準入力のイベントがすべて終わるまで待ってから終わりとする。
+    - 関数の採点のハーネス（`packages/schema/src/harness.js`）は、import の行き先を文字列のまま書く（行き先を計算すると書き換えられないため）。
 - **採点とクリア**（`features/solve/`）:
   - 自動採点（`io`・`function`）は、テストケースをすべて通り、書き方の決まり（`grading.rules`）もすべて守ればクリア。`io` はテストケースごとに `main` を実行し、`function` はハーネスを1回実行する。非公開のテストは名前と合否だけを出す（`grading.ts`）。
   - 「自分の入力で試す」: 採点とは別に、ユーザが書いた入力でコードを動かす（`io` は標準入力を1つ渡して `main` を実行し、`function` は書いた呼び出しの式だけをハーネスで実行して戻り値を出す）。採点ではないのでクリアにはならない。入力の初期値は最初の公開テストケース。

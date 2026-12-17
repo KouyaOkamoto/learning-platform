@@ -5,6 +5,6 @@ import { WorkerRuntime } from "./worker-runtime";
 let instance: WorkerRuntime | null = null;
 
 export function pythonRuntime(): Runtime {
-  instance ??= new WorkerRuntime("runtime/python", "Python");
+  instance ??= new WorkerRuntime("runtime/python/index.html", "runtime/python/worker.js", "Python");
   return instance;
 }

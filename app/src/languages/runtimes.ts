@@ -1,5 +1,6 @@
 import type { Language } from "../shared/validation";
 import { javaRuntime } from "./java-runtime";
+import { javascriptRuntime } from "./javascript-runtime";
 import { pythonRuntime } from "./python-runtime";
 import type { Runtime } from "./runtime";
 
@@ -7,5 +8,6 @@ import type { Runtime } from "./runtime";
 export function runtimeFor(language: Language): Runtime | null {
   if (language === "java") return javaRuntime();
   if (language === "python") return pythonRuntime();
+  if (language === "javascript") return javascriptRuntime();
   return null;
 }

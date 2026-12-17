@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      JavaScript の実行環境を動かす Worker の持ち主になるページ。道場の画面が見えない iframe で開き、
+      その中で Worker（Vite がビルドした languages/javascript/worker.ts）を作る（Worker はこのページの CSP を引き継ぐ）。
+      ユーザのコードを動かすために unsafe-eval と blob: のモジュールを許すが、外への通信（connect-src）は許さない。
+      このページ自体はスクリプトを持たない。Worker を作る・止めるのは道場の画面の側（languages/worker-runtime.ts）。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' blob: 'unsafe-eval'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>JavaScript runtime</title>
+  </head>
+  <body></body>
+</html>
