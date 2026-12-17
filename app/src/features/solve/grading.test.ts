@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { RESULT_MARK } from "@learning-platform/schema/harness";
 import type { ExecutionResult, ProgramRun } from "../../languages";
 import type { Problem } from "../../shared/validation";
-import { buildRequest, DEFAULT_TIME_LIMIT_MS, grade, isAutoGraded, type AutoProblem } from "./grading";
+import { buildCustomRequest, buildRequest, customInputExample, customRunResult, DEFAULT_TIME_LIMIT_MS, grade, isAutoGraded, type AutoProblem } from "./grading";
 import { isFrozen, isUnlocked, markCleared, markGaveUp, startRetry } from "./unlock";
 
 const fixture = (id: string) =>
@@ -132,5 +132,36 @@ describe("記録した後の凍結", () => {
   });
   it("ほかの端末で記録が増えたら凍結する", () => {
     expect(isFrozen(startRetry({}, 1), 3)).toBe(true);
+  });
+});
+
+describe("自分の入力で試す", () => {
+  it("io: 書いた入力1つで main を実行する。初期値は最初の公開テストの入力", () => {
+    if (ioProblem.grading.type !== "io") throw new Error("fixture");
+    expect(customInputExample(ioProblem)).toBe(ioProblem.grading.testCases.find((t) => !t.hidden)!.input);
+    const req = buildCustomRequest(ioProblem, starter(ioProblem), "a b a\n");
+    expect(req).toMatchObject({ entry: "Main", inputs: ["a b a\n"], limitMs: ioProblem.grading.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS });
+    const r = customRunResult(ioProblem, ran([ok("a 2\nb 1\n", 12)]));
+    expect(r).toMatchObject({ kind: "ran", status: "ok", stdout: "a 2\nb 1\n", value: null, ms: 12 });
+  });
+
+  it("function: 書いた式だけをハーネスで呼び、戻り値とコードの出力を分ける", () => {
+    const req = buildCustomRequest(fnProblem, starter(fnProblem), "Report.total(List.of())");
+    expect(req.entry).toBe("DojoHarness");
+    expect(req.files.find((f) => f.name === "DojoHarness.java")?.code).toContain("Report.total(List.of())");
+    expect(req.limitMs).toBe(fnProblem.grading.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS);
+    const r = customRunResult(fnProblem, ran([ok(`debug\n${harnessOut({ 0: "0" })}\n`)]));
+    expect(r).toMatchObject({ kind: "ran", status: "ok", value: "0" });
+    if (r.kind === "ran") expect(r.stdout.trim()).toBe("debug");
+  });
+
+  it("function: 例外は戻り値の代わりに説明を出す", () => {
+    const r = customRunResult(fnProblem, ran([ok(harnessOut({ 0: "!java.lang.NullPointerException: x" }))]));
+    expect(r).toMatchObject({ kind: "ran", status: "exception", value: null, error: "例外: java.lang.NullPointerException: x" });
+  });
+
+  it("コンパイルエラーはそのまま返す", () => {
+    const r = customRunResult(fnProblem, { phase: "compile", ok: false, diagnostics: [], error: "boom" } as unknown as ExecutionResult);
+    expect(r).toMatchObject({ kind: "compile-error", error: "boom" });
   });
 });
