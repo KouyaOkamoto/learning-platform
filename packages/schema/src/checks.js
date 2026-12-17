@@ -1,6 +1,8 @@
 // 整合性チェック: JSON Schema では書けない検証。
 // fs も Ajv も使わない純粋な関数だけを置き、ブラウザと Node の両方から使う。
 
+import { compileRule } from "./rules.js";
+
 export const KINDS = ["problem", "manifest", "progress", "review"];
 
 // ファイルサイズの上限（バイト）。巨大なデータを取り込まないための防御。
@@ -124,6 +126,13 @@ const SEMANTIC_CHECKS = {
     if (p.grading.type === "io") {
       const entry = IO_ENTRY_FILES[p.language];
       if (entry && !p.files.some((f) => f.name === entry)) errors.push(`/files must include ${entry} for io grading`);
+    }
+    if (p.grading.type !== "self") {
+      (p.grading.rules ?? []).forEach((r, i) => {
+        if (!compileRule(r)) errors.push(`/grading/rules/${i}/pattern is not a valid regular expression`);
+        if (r.min === undefined && r.max === undefined) errors.push(`/grading/rules/${i} needs min or max`);
+        if (r.min !== undefined && r.max !== undefined && r.min > r.max) errors.push(`/grading/rules/${i} min is greater than max`);
+      });
     }
     if (p.grading.type === "function" && !FUNCTION_GRADING_LANGUAGES.includes(p.language)) {
       errors.push(`/grading function grading is not supported for ${p.language} yet (supported: ${FUNCTION_GRADING_LANGUAGES.join(", ")})`);

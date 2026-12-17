@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Java の実行環境（CheerpJ）。道場の画面が見えない iframe で開き、postMessage でコードを受け取って実行する。
+      CheerpJ は配布元（cjrtnc.leaningtech.com）から読み込む決まりで、JVM の中で文字列を JavaScript として実行する
+      （unsafe-eval）。この許可はこのページだけに付け、道場の画面の CSP は変えない。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://cjrtnc.leaningtech.com 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' https://cjrtnc.leaningtech.com; style-src 'unsafe-inline' https://cjrtnc.leaningtech.com; font-src https://cjrtnc.leaningtech.com; frame-src https://cjrtnc.leaningtech.com; worker-src 'self' blob: https://cjrtnc.leaningtech.com; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Java runtime</title>
+    <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+    <script src="host.js"></script>
+  </head>
+  <body></body>
+</html>

@@ -9,7 +9,7 @@
     "リファクタリング"
   ],
   "estimatedMinutes": 20,
-  "statement": "次のメソッドは、注文の一覧から「金額が1000以上の注文の、顧客ごとの件数」を求めています。同じ結果を返すように Stream API で書き換えてください。\n\n書き換えたあと、元の for 文と比べて読みやすくなった点と、逆にわかりにくくなった点を1つずつメモに書きましょう。\n",
+  "statement": "次のメソッドは、注文の一覧から「金額が1000以上の注文の、顧客ごとの件数」を求めています。**同じ結果を返したまま**、for 文を使わずに Stream API で書き換えてください。\n\n- `for` と `if` は使わない\n- `stream()` を使う\n\n書き換えたあと、元の for 文と比べて読みやすくなった点と、逆にわかりにくくなった点を1つずつメモに書きましょう。\n",
   "files": [
     {
       "name": "Report.java",
@@ -17,12 +17,47 @@
     }
   ],
   "grading": {
-    "type": "self",
-    "reviewCriteria": [
-      "filter で金額1000以上の注文だけに絞っているか",
-      "groupingBy で顧客ごとにまとめ、件数を数えているか",
-      "戻り値の型 Map<String, Integer> を保っているか（counting() の Long をどう扱ったか説明できるか）",
-      "読みやすくなった点とわかりにくくなった点を、具体的にメモできているか"
+    "type": "function",
+    "testCases": [
+      {
+        "name": "例1",
+        "call": "new TreeMap<>(Report.countLargeOrders(List.of(new Order(\"ann\", 1200), new Order(\"bob\", 300), new Order(\"ann\", 1000), new Order(\"cy\", 5000))))",
+        "expected": "{\"ann\"=2, \"cy\"=1}"
+      },
+      {
+        "name": "空のリスト",
+        "call": "Report.countLargeOrders(List.of())",
+        "expected": "{}"
+      },
+      {
+        "name": "境界: 999 は数えない",
+        "call": "new TreeMap<>(Report.countLargeOrders(List.of(new Order(\"ann\", 999), new Order(\"bob\", 1000))))",
+        "expected": "{\"bob\"=1}",
+        "hidden": true
+      },
+      {
+        "name": "件数は Integer",
+        "call": "Report.countLargeOrders(List.of(new Order(\"ann\", 2000))).get(\"ann\").getClass().getSimpleName()",
+        "expected": "\"Integer\"",
+        "hidden": true
+      }
+    ],
+    "rules": [
+      {
+        "pattern": "\\bfor\\b",
+        "max": 0,
+        "message": "for は使わない"
+      },
+      {
+        "pattern": "\\bif\\b",
+        "max": 0,
+        "message": "if は使わない"
+      },
+      {
+        "pattern": "\\.stream\\(\\)",
+        "min": 1,
+        "message": "stream() を使う"
+      }
     ]
   },
   "hints": [
@@ -33,7 +68,7 @@
     "files": [
       {
         "name": "Report.java",
-        "code": "static Map<String, Integer> countLargeOrders(List<Order> orders) {\n    return orders.stream()\n        .filter(o -> o.amount() >= 1000)\n        .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(o -> 1)));\n}\n"
+        "code": "import java.util.*;\nimport java.util.stream.*;\n\nrecord Order(String customer, int amount) {}\n\nclass Report {\n    static Map<String, Integer> countLargeOrders(List<Order> orders) {\n        return orders.stream()\n            .filter(o -> o.amount() >= 1000)\n            .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(o -> 1)));\n    }\n}\n"
       }
     ],
     "explanation": "summingInt(o -> 1) を使うと、件数を Integer のまま数えられます。"

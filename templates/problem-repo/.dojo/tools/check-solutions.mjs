@@ -6,6 +6,7 @@
 //
 // 出力の比較は道場の採点と同じ規則で行う。io は改行コード・行末の空白・末尾の空行を無視し、
 // function は戻り値を言語ごとの表示形式にした文字列を比べる（.dojo/schema/src/harness.js）。
+// 書き方の決まり（grading.rules）があれば、模範解答が決まりを守っているかも確かめる（.dojo/schema/src/rules.js）。
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IO_ENTRY_FILES, normalizeOutput } from "../schema/src/checks.js";
 import { buildFunctionHarness, parseHarnessOutput, sameResult } from "../schema/src/harness.js";
+import { checkRules } from "../schema/src/rules.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -77,6 +79,11 @@ function checkProblem(file) {
   if (!hasRuntime(p.language)) return { status: "unchecked", detail: `${lang.probe[0]} not found` };
 
   const files = solutionFiles(p);
+  const editable = new Set(p.files.filter((f) => !f.readOnly).map((f) => f.name));
+  const broken = checkRules(p.language, files.filter((f) => editable.has(f.name)), p.grading.rules ?? []).filter((r) => !r.ok);
+  if (broken.length) {
+    return { status: "fail", detail: `solution breaks rules:\n${broken.map((r) => `${r.message} (found ${r.count})`).join("\n")}` };
+  }
   let entry = IO_ENTRY_FILES[p.language];
   const extra = { ...(lang.extraFiles ?? {}) };
   if (type === "function") {

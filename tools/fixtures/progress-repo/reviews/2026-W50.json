@@ -147,7 +147,7 @@
         "difficulty": 3,
         "tags": ["Stream API", "リファクタリング"],
         "purpose": "副作用のある集計を見つけて、副作用のない書き方に直す手順を身につける",
-        "gradingType": "self",
+        "gradingType": "function",
         "estimatedMinutes": 25,
         "count": 3
       },

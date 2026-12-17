@@ -1,0 +1,20 @@
+#!/bin/sh
+# ブラウザで Java を動かすための補助 jar（app/public/runtime/java/runner.jar）を作る。JDK 21 が必要
+# （ブラウザ側は CheerpJ の Java 21）。中身が変わったら作り直してコミットする。
+#   src/dojo/Runner.java … コンパイル・時間切れの確認の差し込み・標準入力を変えての実行
+#   src/dojo/G.java      … 時間切れの見張り
+# Runner は javac の作業場を使い回すために javac の内部 API（JavacTaskPool など）を使うので、--add-exports を付けて
+# 手元の JDK でコンパイルする（--release とは一緒に使えない）。
+set -eu
+cd "$(dirname "$0")"
+out=../../app/public/runtime/java/runner.jar
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+exports="--add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED"
+# shellcheck disable=SC2086
+javac -source 21 -target 21 $exports -encoding UTF-8 -Xlint:all -Xlint:-serial -d "$work" src/dojo/*.java
+mkdir -p "$(dirname "$out")"
+rm -f "$out"
+# 日時を固定して、中身が同じなら同じ jar になるようにする
+jar --create --file "$out" --date=2026-01-01T00:00:00Z -C "$work" .
+ls -la "$out"

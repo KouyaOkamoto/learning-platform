@@ -12,6 +12,8 @@ const CSP = [
   "font-src 'self'",
   "connect-src 'self' https://api.github.com",
   "worker-src 'self'",
+  // Java の実行環境（public/runtime/java/）を iframe で開く。CheerpJ への許可はその iframe のページの CSP にだけ付ける
+  "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

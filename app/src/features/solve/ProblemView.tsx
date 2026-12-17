@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { editorLanguage } from "../../languages";
+import { editorLanguage, runtimeFor } from "../../languages";
+import { IS_DEMO } from "../../shared/github";
 import { Markdown } from "../../shared/markdown";
 import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
 import type { CatalogItem } from "../problem-sources";
 import { PushStatus, useProgress, validateEntry } from "../progress";
 import { effectiveTimezone, getSettings } from "../settings";
 import type { ProgressEntry } from "../../shared/validation";
+import { GradePanel } from "./GradePanel";
+import { isAutoGraded, type GradeResult } from "./grading";
 import { RecordDialog, type RecordInput } from "./RecordDialog";
+import { isUnlocked, loadUnlock, markCleared, markGaveUp, saveUnlock, type UnlockState } from "./unlock";
 import { useActiveTime } from "./useActiveTime";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { SolutionCompare } from "./SolutionCompare";
@@ -28,6 +32,27 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const { record, statusOf } = useProgress();
   const status = statusOf(repo, p.id);
   const attempt = (status?.attempts ?? 0) + 1;
+  const auto = isAutoGraded(p) ? p : null;
+  const runtime = useMemo(() => (auto ? runtimeFor(p.language) : null), [auto, p.language]);
+  const runUnavailable = IS_DEMO ? "デモ用ビルドではコードを実行できません。あきらめるボタンで模範解答を見られます。" : undefined;
+  const [unlock, setUnlockState] = useState<UnlockState>(() => loadUnlock(repo, p.id));
+  const setUnlock = (next: UnlockState) => {
+    setUnlockState(next);
+    saveUnlock(repo, p.id, next);
+  };
+  const unlocked = isUnlocked(unlock, !!status?.solved);
+  const gaveUpNow = unlock.gaveUpAttempt === attempt;
+  const clearedNow = unlock.clearedAttempt === attempt;
+  // 自動採点の問題は、この挑戦でテストに通ったときだけ「解けた」で記録できる（実行できない環境では自分で判断する）
+  const canGrade = !!auto && !!runtime && !runUnavailable;
+  const solvedBlocked = gaveUpNow
+    ? "この挑戦では模範解答を見たため、「解けた」は選べません"
+    : canGrade && !clearedNow
+      ? "テストにすべて通ると選べます"
+      : null;
+  function onGraded(r: GradeResult) {
+    if (r.kind === "graded" && r.cleared) setUnlock(markCleared(unlock, attempt, new Date()));
+  }
   const language = useMemo(() => editorLanguage(p.language), [p.language]);
   const modified = useMemo(() => modifiedFiles(p, files), [p, files]);
   const setFile = (name: string, code: string) => setFiles((fs) => (fs[name] === code ? fs : { ...fs, [name]: code }));
@@ -84,6 +109,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
       return;
     }
     record(entry);
+    if (input.result === "solved") setUnlock(markCleared(unlock, attempt, finishedAt));
     flush();
     timer.reset();
     setRecordedAt(finishedAt);
@@ -211,9 +237,11 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
 
       <section className="editor-pane card" aria-label="解答">
         <div className="editor-status small muted">
-          {p.grading.type === "self"
-            ? "この問題は自己判定です。観点と模範解答を見て見直してください。"
-            : "ブラウザでの実行と自動採点は準備中です。例と模範解答を見て自己判定してください。"}
+          {unlocked
+            ? "模範解答と比べられます。比べながら直して、次の挑戦として記録できます。"
+            : p.grading.type === "self"
+              ? "この問題は自己判定です。観点で見直し、「解けた」で記録すると模範解答を見られます。"
+              : "テストにすべて通るとクリアです。クリアすると模範解答を見られます。"}
         </div>
         <div className="row spread wrap editor-toolbar">
           <FileTabs
@@ -234,9 +262,22 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
                 clearDraft(repo, p.id);
               }}
             />
-            <button type="button" className="secondary small" onClick={() => setCompareOpen(true)}>
-              模範解答と比べる
-            </button>
+            {unlocked ? (
+              <button type="button" className="secondary small" onClick={() => setCompareOpen(true)}>
+                模範解答と比べる
+              </button>
+            ) : (
+              <ConfirmButton
+                label="あきらめて模範解答を見る"
+                question="この挑戦は「解けた」で記録できなくなります。"
+                confirmLabel="見る"
+                className="secondary small"
+                onConfirm={() => {
+                  setUnlock(markGaveUp(unlock, attempt, new Date()));
+                  setCompareOpen(true);
+                }}
+              />
+            )}
             <button type="button" className="small" onClick={openRecord}>
               記録する
             </button>
@@ -279,6 +320,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             )}
           </div>
         ))}
+        {auto && <GradePanel problem={auto} files={files} runtime={runtime} unavailable={runUnavailable} onGraded={onGraded} />}
       </section>
 
       <RecordDialog
@@ -289,10 +331,12 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
         hintsUsed={hintsShown}
         attempt={attempt}
         error={recordError}
+        solvedBlocked={solvedBlocked}
+        initialResult={clearedNow ? "solved" : gaveUpNow ? "unsolved" : null}
       />
 
       <SolutionCompare
-        open={compareOpen}
+        open={compareOpen && unlocked}
         onClose={() => setCompareOpen(false)}
         problem={p}
         files={files}

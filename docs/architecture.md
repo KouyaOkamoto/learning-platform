@@ -12,6 +12,8 @@ learning-platform/
 ├── templates/
 │   ├── problem-repo/       # 問題リポジトリのテンプレート（ステップ2）
 │   └── progress-repo/      # 進捗管理リポジトリのテンプレート（ステップ5）
+├── runtimes/
+│   └── java/               # ブラウザで Java を動かす補助 jar のソース（ビルド結果は app/public/runtime/java/）
 ├── tools/                  # テンプレートの同期・検査スクリプトと、その記入例
 └── docs/                   # 設計メモ
 ```
@@ -42,12 +44,22 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
 - **公開**: main に入ると `.github/workflows/pages.yml` が本番ビルドを GitHub Pages に置く（Settings → Pages の Source は「GitHub Actions」）。
 
 - **ルーティング**: ハッシュ方式（`#/dojo/java`）。サーバー側の設定なしで、どの URL の下に置いても動く。出力は相対パス（`base: "./"`）。
-- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。
+- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。Java の実行環境のページ（`public/runtime/java/index.html`）だけは別の CSP を持つ（下の「コードの実行」）。
 - **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
 - **問題はファイルの組で持つ。** エディタはファイルごとのタブで切り替え、ファイルごとにエディタを持つ（タブを切り替えても元に戻す履歴が残る）。下書きは `{ files: { ファイル名: コード } }` で保存し、問題の更新でファイルが増減しても今あるファイルの分だけ使う（`features/solve/workspace.ts`）。
 - **問題のキャッシュには検証の規則の指紋を記録する。** 指紋はビルド時にスキーマと `checks.js` から計算する（`SCHEMA_FINGERPRINT`）。アプリの更新で規則が変わったら、ブラウザに残った古いキャッシュは使わずに、すべて取り込み直す。コミットが変わらなくても取り込み直すので、古い形のデータで画面が壊れない。
 - **表示中の例外はルートの errorElement で受け止める。** ヘッダーを残したまま、再読み込みとトップへ戻る導線を出す。
-- **関数呼び出しの採点のハーネスは `packages/schema/src/harness.js` に置く。** 問題リポジトリの解答チェックと、道場のブラウザでの採点（ステップ8）で同じものを使う。
+- **関数呼び出しの採点のハーネスは `packages/schema/src/harness.js` に置く。** 問題リポジトリの解答チェックと、道場のブラウザでの採点で同じものを使う。書き方の決まり（`grading.rules`）の確認も同じく `packages/schema/src/rules.js` を共用する。
+- **コードの実行**（`languages/runtime.ts` が共通の形、言語ごとの実装は `languages/` の下）:
+  - Java は CheerpJ（ブラウザ内の Java 21）で動かす。javac も CheerpJ の上で動く。CheerpJ は配布元（`cjrtnc.leaningtech.com`）から読み込む決まりで、JIT のために `unsafe-eval` が要る。この2つを道場の画面の CSP に足さないよう、`public/runtime/java/index.html` を見えない iframe で開き、その iframe のページの CSP にだけ許可を付ける。画面とは postMessage（同じオリジンからのものだけ受け付ける）でやり取りする（`languages/java-runtime.ts`）。
+  - iframe は道場と同じオリジンにある。sandbox で別オリジンにする（トークンのある localStorage から切り離す）のも試したが、CheerpJ が起動しなかった。CheerpJ の上の Java のコードから JavaScript を呼ぶ口（natives）は渡していない。
+  - CheerpJ はメインスレッドで動き、別スレッドから止められない。仕様では Web Worker で動かすとしていたが、代わりに `runtimes/java/` の Runner がユーザのコードのループとメソッドの先頭に時間切れの確認（`dojo.G.t()`）を差し込み、制限時間を超えたら例外で止める。実行中は画面が止まる。
+  - Runner は useClaude の Java 道場（`toys/java-dojo/runner`）のものをもとに、標準入力を変えて何度も実行できるようにした。実行のたびにクラスを読み込み直すので、static な変数は毎回初期状態になる。jar は `runtimes/java/build.sh`（JDK 21）で作ってコミットする。
+  - 解答画面を開いたときに読み込みを始める。初回は 15 秒ほどかかる（2回目からはブラウザのキャッシュ）。デモ用ビルドでは実行しない（アーティファクトの CSP で CheerpJ を読み込めないため）。
+- **採点とクリア**（`features/solve/`）:
+  - 自動採点（`io`・`function`）は、テストケースをすべて通り、書き方の決まり（`grading.rules`）もすべて守ればクリア。`io` はテストケースごとに `main` を実行し、`function` はハーネスを1回実行する。非公開のテストは名前と合否だけを出す（`grading.ts`）。
+  - 模範解答は、クリアするか、あきらめるまで見せない（`unlock.ts`）。自己判定の問題は「解けた」で記録したらクリア。以前に「解けた」で記録した問題もクリア済みとみなす。
+  - 自動採点の問題は、その挑戦でテストに通ったときだけ「解けた」で記録できる（実行環境のない言語・デモ用ビルドでは自分で選ぶ）。あきらめた挑戦は「解けた」で記録できない。
 - **検証**: `scripts/gen-validation.mjs` がスキーマから検証関数（Ajv standalone）と TypeScript の型を `src/shared/validation/generated/` に生成する（コミットしない）。`dev`・`build`・`test` の前に自動で実行される。
 - **保存先**: 設定・登録リポジトリ・解答の下書き・解答の記録は localStorage、取り込んだ問題と進捗管理リポジトリの履歴は IndexedDB。どちらも使えなければメモリに置き、画面で知らせる。
 - **問題の取り込み**: 既定ブランチの最新コミットを固定してから manifest と問題を取得する。前回取り込んだコミットがあれば compare API で変わったファイルだけを取り直す。起動時は、前回の確認から10分以上たったリポジトリだけ更新を確かめる。

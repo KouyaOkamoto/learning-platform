@@ -21,6 +21,8 @@ export function RecordDialog({
   hintsUsed,
   attempt,
   error,
+  solvedBlocked,
+  initialResult,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,16 +32,21 @@ export function RecordDialog({
   attempt: number;
   /** 記録できなかったときの理由（検証エラーなど） */
   error?: string | null;
+  /** 「解けた」を選べない理由（あきらめた、テストに通っていない）。null なら選べる */
+  solvedBlocked?: string | null;
+  /** 開いたときに選んでおく結果 */
+  initialResult?: ProgressEntry["result"] | null;
 }) {
   const [result, setResult] = useState<ProgressEntry["result"] | null>(null);
   const [understanding, setUnderstanding] = useState<number | null>(null);
   const [memo, setMemo] = useState("");
   useEffect(() => {
     if (open) {
-      setResult(null);
+      setResult(initialResult ?? null);
       setUnderstanding(null);
       setMemo("");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const ready = result !== null && understanding !== null;
 
@@ -54,15 +61,25 @@ export function RecordDialog({
       >
         <fieldset className="choice-group">
           <legend>結果</legend>
-          {RESULTS.map((r) => (
-            <label key={r.value} className="choice">
-              <input type="radio" name="result" value={r.value} checked={result === r.value} onChange={() => setResult(r.value)} />
-              <span>
-                <strong>{r.label}</strong>
-                <span className="small muted"> {r.hint}</span>
-              </span>
-            </label>
-          ))}
+          {RESULTS.map((r) => {
+            const blocked = r.value === "solved" && !!solvedBlocked;
+            return (
+              <label key={r.value} className={`choice${blocked ? " disabled" : ""}`}>
+                <input
+                  type="radio"
+                  name="result"
+                  value={r.value}
+                  checked={result === r.value}
+                  disabled={blocked}
+                  onChange={() => setResult(r.value)}
+                />
+                <span>
+                  <strong>{r.label}</strong>
+                  <span className="small muted"> {blocked ? solvedBlocked : r.hint}</span>
+                </span>
+              </label>
+            );
+          })}
         </fieldset>
         <fieldset className="choice-group">
           <legend>理解度</legend>
