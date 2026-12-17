@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Python の実行環境（Pyodide）を動かす Worker の持ち主になるページ。道場の画面が見えない iframe で開き、
+      その中で worker.js を Worker として作る（Worker は持ち主のページの CSP を引き継ぐ）。
+      Pyodide を配布元（cdn.jsdelivr.net）から読み込む許可は、このページだけに付け、道場の画面の CSP は変えない。
+      このページ自体はスクリプトを持たない。Worker を作る・止めるのは道場の画面の側（languages/worker-runtime.ts）。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Python runtime</title>
+  </head>
+  <body></body>
+</html>
