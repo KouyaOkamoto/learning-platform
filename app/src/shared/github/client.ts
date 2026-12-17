@@ -36,6 +36,19 @@ export interface CompareResult {
   changedPaths: string[] | false;
 }
 
+export interface TreeEntry {
+  path: string;
+  /** blob SHA。中身が同じなら同じ値になるので、取り直すかどうかの判断に使う。 */
+  sha: string;
+  size: number;
+}
+
+export interface TreeResult {
+  entries: TreeEntry[];
+  /** GitHub が一覧を途中で打ち切った（ファイルが非常に多い） */
+  truncated: boolean;
+}
+
 export interface GitHubClient {
   getRepoInfo(repo: RepoName): Promise<RepoInfo>;
   /** 既定ブランチの最新コミットの SHA。 */
@@ -50,6 +63,10 @@ export interface GitHubClient {
    * その間に他で書き換えられていたら conflict。返り値は新しい SHA。
    */
   putFile(repo: RepoName, path: string, text: string, message: string, sha: string | null): Promise<string>;
+  /** 指定コミットのファイルの一覧（ディレクトリは含めない）。 */
+  listTree(repo: RepoName, commit: string): Promise<TreeResult>;
+  /** blob SHA でファイルの中身を取得する。maxBytes を超えたら too-large。 */
+  getBlobText(repo: RepoName, sha: string, maxBytes: number): Promise<string>;
 }
 
 export interface ClientOptions {
@@ -146,6 +163,22 @@ export function createGitHubClient(options: ClientOptions = {}): GitHubClient {
       if ((json.size ?? 0) > maxBytes) throw new GitHubError("too-large", `${path} が大きすぎます（${json.size} バイト、上限 ${maxBytes}）`);
       if (json.encoding !== "base64" || typeof json.content !== "string") throw new GitHubError("too-large", `${path} の中身を取得できませんでした`);
       return { text: decodeBase64Utf8(json.content), sha: json.sha };
+    },
+
+    async listTree(repo, commit) {
+      if (!SHA.test(commit)) throw new GitHubError("other", `不正なコミットです: ${commit}`);
+      const res = await request(`${repoPath(repo)}/git/trees/${commit}?recursive=1`, "application/vnd.github+json");
+      const json = (await res.json()) as { truncated?: boolean; tree?: Array<{ path?: string; type?: string; sha?: string; size?: number }> };
+      const entries = (json.tree ?? [])
+        .filter((t) => t.type === "blob" && typeof t.path === "string" && typeof t.sha === "string" && SHA.test(t.sha))
+        .map((t) => ({ path: t.path!, sha: t.sha!, size: t.size ?? 0 }));
+      return { entries, truncated: json.truncated === true };
+    },
+
+    async getBlobText(repo, sha, maxBytes) {
+      if (!SHA.test(sha)) throw new GitHubError("other", `不正な SHA です: ${sha}`);
+      const res = await request(`${repoPath(repo)}/git/blobs/${sha}`, "application/vnd.github.raw+json");
+      return readLimited(res, maxBytes, `blob ${sha.slice(0, 7)}`);
     },
 
     async putFile(repo, path, text, message, sha) {

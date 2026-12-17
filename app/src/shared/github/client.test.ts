@@ -159,3 +159,30 @@ describe("progress files", () => {
     expect(await createGitHubClient({ fetch: f }).getRepoInfo(repo)).toEqual({ private: true, defaultBranch: "main", canPush: true });
   });
 });
+
+describe("progress repository listing", () => {
+  it("lists blobs of a commit and drops directories", async () => {
+    const f = fakeFetch(() =>
+      Response.json({
+        truncated: false,
+        tree: [
+          { path: "progress", type: "tree", sha: "b".repeat(40) },
+          { path: "progress/2026-12-17.json", type: "blob", sha: "c".repeat(40), size: 120 },
+        ],
+      }),
+    );
+    const r = await createGitHubClient({ fetch: f }).listTree(repo, SHA);
+    expect(f.mock.calls[0]![0]).toBe(`https://api.github.com/repos/octo/dojo-problems/git/trees/${SHA}?recursive=1`);
+    expect(r).toEqual({ truncated: false, entries: [{ path: "progress/2026-12-17.json", sha: "c".repeat(40), size: 120 }] });
+  });
+
+  it("reads a blob as raw text and refuses non-SHA ids", async () => {
+    const f = fakeFetch(() => new Response('{"x":1}'));
+    const c = createGitHubClient({ fetch: f });
+    expect(await c.getBlobText(repo, "c".repeat(40), 100)).toBe('{"x":1}');
+    expect(f.mock.calls[0]![0]).toBe(`https://api.github.com/repos/octo/dojo-problems/git/blobs/${"c".repeat(40)}`);
+    expect(f.mock.calls[0]![1]!.headers).toMatchObject({ Accept: "application/vnd.github.raw+json" });
+    await expect(c.listTree(repo, "main")).rejects.toThrow(/不正なコミット/);
+    await expect(c.getBlobText(repo, "../x", 10)).rejects.toThrow(/不正な SHA/);
+  });
+});

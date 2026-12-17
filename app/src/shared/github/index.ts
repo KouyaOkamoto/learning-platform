@@ -1,4 +1,4 @@
-export { createGitHubClient, GitHubError, type FileWithSha, type GitHubClient, type GitHubErrorKind, type RepoInfo } from "./client";
+export { createGitHubClient, GitHubError, type FileWithSha, type GitHubClient, type GitHubErrorKind, type RepoInfo, type TreeEntry, type TreeResult } from "./client";
 export { parseRepoName, type RepoName } from "./repository";
 
 import { createGitHubClient, type ClientOptions } from "./client";

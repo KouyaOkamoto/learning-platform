@@ -49,6 +49,12 @@ function fakeGitHub(commits: Record<string, Record<string, string>>, head: strin
     async putFile() {
       throw new Error("not used");
     },
+    async listTree() {
+      throw new Error("not used");
+    },
+    async getBlobText() {
+      throw new Error("not used");
+    },
   };
   return { client, calls };
 }
