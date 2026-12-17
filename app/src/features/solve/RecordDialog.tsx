@@ -54,7 +54,7 @@ export function RecordDialog({
   const ready = result !== null && understanding !== null;
 
   return (
-    <Modal open={open} onClose={onClose} title="解答を記録" className="record-modal">
+    <Modal open={open} onClose={onClose} title="解答を記録" className="record-modal" closeButton={false}>
       <form
         className="stack"
         onSubmit={(e) => {
