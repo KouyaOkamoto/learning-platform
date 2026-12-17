@@ -14,7 +14,7 @@ export function RetryDialog({
   recorded: number;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="再挑戦" className="retry-modal">
+    <Modal open={open} onClose={onClose} title="再挑戦" className="retry-modal" closeButton={false}>
       <div className="stack">
         <p>この問題は {recorded} 回記録済みです。再挑戦すると、コードとヒントが初期状態に戻り、最初からの挑戦になります。</p>
         <p className="small muted">
@@ -24,7 +24,7 @@ export function RetryDialog({
           <button type="button" className="secondary" onClick={onClose}>
             キャンセル
           </button>
-          <button type="button" onClick={onRetry} autoFocus>
+          <button type="button" onClick={onRetry}>
             再挑戦
           </button>
         </div>

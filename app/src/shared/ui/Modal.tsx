@@ -7,12 +7,15 @@ export function Modal({
   title,
   children,
   className,
+  closeButton = true,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   className?: string;
+  /** 見出しの「閉じる」ボタン。中にキャンセルなどの閉じるボタンがあるときは出さない（Esc・背景のクリックでも閉じる） */
+  closeButton?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -45,9 +48,11 @@ export function Modal({
         <div className="modal-body">
           <header className="modal-header">
             <h2>{title}</h2>
-            <button type="button" className="secondary small" onClick={onClose} aria-label="閉じる">
-              閉じる
-            </button>
+            {closeButton && (
+              <button type="button" className="secondary small" onClick={onClose} aria-label="閉じる">
+                閉じる
+              </button>
+            )}
           </header>
           {children}
         </div>
