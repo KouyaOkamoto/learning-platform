@@ -111,7 +111,7 @@ problems/<language>/<id>.json # 1問1ファイル
 ```
 
 - `testCases` は1〜50件。問題文に載せた例をそのまま入れ、境界値や大きい入力を `hidden: true` で加える（目安は合計3〜8件）。
-- `timeLimitMs` は省略可（100〜30000）。省略時は 2000（道場の既定値）。道場はブラウザの中で実行する（Java は CheerpJ、Python は Pyodide、JavaScript は Web Worker、C は WebAssembly にした clang）ので、手元の実行環境より数倍〜10倍遅い。大きな入力のテストは、模範解答が手元で 0.2 秒ほどで終わる大きさにする。
+- `timeLimitMs` は省略可（100〜30000）。省略時は 2000（道場の既定値）。道場はブラウザの中で実行する（Java は CheerpJ、Python は Pyodide、JavaScript は Web Worker、C・C++ は WebAssembly にした clang）ので、手元の実行環境より数倍〜10倍遅い。大きな入力のテストは、模範解答が手元で 0.2 秒ほどで終わる大きさにする。
 - 出力は、改行コード・各行末の空白・末尾の空行を無視して比べる。それ以外（大文字小文字、行の途中の空白、小数の桁数）は完全一致なので、問題文で出力形式を厳密に指定する。小数を出させるなら「小数点以下2桁で四捨五入」のように桁数を決める。
 - 出力が1つに決まらない問題（順序自由、複数解あり）は `io` にしない。
 - ファイルは次の形で書く。
@@ -122,7 +122,7 @@ problems/<language>/<id>.json # 1問1ファイル
 | python | Python 3（道場では Pyodide の Python 3.14）。標準ライブラリのみ（numpy などは使えない）。`main.py` から実行する。`input()` または `sys.stdin` で読む |
 | javascript | Node.js。`main.js` から実行する。`require("fs").readFileSync(0, "utf8")` で標準入力を読む（`readline` も可）。道場はブラウザの中で Node.js をまねて動かすので、`fs`（標準入力だけ）・`readline`・`events`・`util` 以外のモジュールと npm のパッケージは使わない。出力は `console.log` に文字列か数を渡す（配列やオブジェクトの表示の形は Node.js と細かく違うことがある） |
 | c | C17。標準ライブラリのみ。`.c` のファイルをすべてまとめてビルドする（`.h` は `#include` で読む）。`main` は `int main(void)` で 0 を返す。道場はブラウザの中で clang（WebAssembly。WASI の C ライブラリ）でコンパイルして動かすので、ファイル（`fopen`）・スレッド・シグナル・`system` などは使わない。スタックは 8MB |
-| cpp | C++17。標準ライブラリのみ。`.cpp` のファイルをすべてまとめてビルドする |
+| cpp | C++17。標準ライブラリのみ。`.cpp` のファイルをすべてまとめてビルドする（`.hpp` `.h` は `#include` で読む）。道場はブラウザの中で clang（WebAssembly。libc++）でコンパイルして動かすので、**例外（`try`・`throw`・`catch`）は使えない**（コンパイルエラーになる。`stoi` などが例外を出す入力は異常終了になるので、不正な入力を与えない）。ファイル・スレッド・シグナルも使わない。スタックは 8MB |
 | csharp | `class Program` に `static void Main` を置く。.NET 8。`.cs` のファイルをすべてまとめてビルドする |
 
 ### `function`: 関数（メソッド）を呼び出して、戻り値で自動採点する

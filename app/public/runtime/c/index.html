@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <!--
-      C の実行環境を動かす Worker の持ち主になるページ。道場の画面が見えない iframe で開き、
+      C・C++ の実行環境を動かす Worker の持ち主になるページ。道場の画面が見えない iframe で開き、
       その中で Worker（Vite がビルドした languages/c/worker.ts）を作る（Worker はこのページの CSP を引き継ぐ）。
       コンパイラ（@yowasp/clang）を配布元（cdn.jsdelivr.net）から読み込む許可と、WebAssembly の実行の許可だけを付ける。
       このページ自体はスクリプトを持たない。Worker を作る・止めるのは道場の画面の側（languages/worker-runtime.ts）。
@@ -12,7 +12,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net; worker-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <title>C runtime</title>
+    <title>C/C++ runtime</title>
   </head>
   <body></body>
 </html>

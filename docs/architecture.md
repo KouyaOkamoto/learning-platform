@@ -64,11 +64,15 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
     - ファイルは acorn で読み、Node.js と同じく `.js` は CommonJS として読めなければ ES モジュールとして扱う（`modules.ts`）。ES モジュールは import の行き先を blob URL に書き換えて読み込み、CommonJS は関数で包んで `require` を渡す。構文の誤りは acorn の行・列で出す。
     - 実行のたびに Worker を作り直す（グローバル変数が次の実行に残らない。起動は数十ミリ秒）。タイマーと標準入力のイベントがすべて終わるまで待ってから終わりとする。
     - 関数の採点のハーネス（`packages/schema/src/harness.js`）は、import の行き先を文字列のまま書く（行き先を計算すると書き換えられないため）。
-  - C は、WebAssembly にした clang（`@yowasp/clang`。LLVM 22、ISC ライセンス）を Web Worker で動かしてコンパイルする（`languages/c/`。Worker は Vite がビルドする）。clang は配布元（`cdn.jsdelivr.net`）から読み込む（初回は圧縮後で約 20MB。以後はブラウザのキャッシュ）。iframe（`public/runtime/c/index.html`）の CSP は `cdn.jsdelivr.net` と `wasm-unsafe-eval` だけを許す。
+  - C・C++ は、WebAssembly にした clang（`@yowasp/clang`。LLVM 22、ISC ライセンス）を Web Worker で動かしてコンパイルする（`languages/c/`。Worker は Vite がビルドする）。clang は配布元（`cdn.jsdelivr.net`）から読み込む（初回は圧縮後で約 20MB。以後はブラウザのキャッシュ）。iframe（`public/runtime/c/index.html`）の CSP は `cdn.jsdelivr.net` と `wasm-unsafe-eval` だけを許す。
     - `check` でコンパイルし（`-std=c17 -O2`、スタック 8MB）、clang の診断（`ファイル:行:列: error: …`）とリンクエラーを道場の診断にする（`diagnostics.ts`）。できたプログラム（wasm32-wasip1）は画面の側が受け取り、`run` のたびに Worker へ渡す（`worker-runtime.ts` の artifact）。
     - プログラムは最小限の WASI（`wasi.ts`）で動かす。標準入力・標準出力・標準エラー・時計・乱数だけを用意し、ファイルは開けない。標準出力は端末ではない扱いなので、まとめて書き出される（異常終了するとまだ書き出していない出力は残らない。ふつうの C と同じ）。WebAssembly のトラップ（範囲外のメモリ、0 での割り算、abort など）は日本語の説明にする。
     - clang は一度読み込んだら同じ Worker で使い回す。時間切れで Worker を作り直すときは clang を読み込まずに作り（`start` の respawn）、残りのテストケースは受け取り済みのプログラムで動かす。次のコンパイルのときに clang を読み込み直す。
     - `main` がないとリンクは通り、実行するとトラップで止まるので、コンパイルの前にソースに `main(` があるかを確かめて知らせる。
+    - C と C++ は同じ Worker のスクリプトを `?lang=c` / `?lang=cpp` で使い分ける（実行環境は言語ごとに別の Worker）。C++ は `-std=c++17 -O2 -fno-exceptions`。
+    - C++ の例外は使えない。同梱の libc++abi が例外なしでビルドされていて、libunwind もないため（`-fno-exceptions` を付けないと標準ライブラリの中の throw でリンクに失敗する）。`try`・`throw` はコンパイルエラーになり、道場の事情を書き足して出す。標準ライブラリの中で起きる例外（`stoi` など）はメッセージを標準エラーに出して abort する。
+    - g++ にある `<bits/stdc++.h>` はないので、よく使う標準ヘッダをまとめて読むものを `dojo-include/bits/stdc++.h` に置き、`-isystem` で読めるようにする。
+    - C++ のコンパイルは標準ヘッダの読み込みが大半で、1回 2〜3 秒かかる（最適化の段階を変えてもほとんど変わらない）。
 - **採点とクリア**（`features/solve/`）:
   - 自動採点（`io`・`function`）は、テストケースをすべて通り、書き方の決まり（`grading.rules`）もすべて守ればクリア。`io` はテストケースごとに `main` を実行し、`function` はハーネスを1回実行する。非公開のテストは名前と合否だけを出す（`grading.ts`）。
   - 「自分の入力で試す」: 採点とは別に、ユーザが書いた入力でコードを動かす（`io` は標準入力を1つ渡して `main` を実行し、`function` は書いた呼び出しの式だけをハーネスで実行して戻り値を出す）。採点ではないのでクリアにはならない。入力の初期値は最初の公開テストケース。

@@ -84,6 +84,12 @@ describe("parseClangOutput", () => {
     expect(parseClangOutput("wasm-ld: error: /tmp/x.o: undefined symbol: main", 1)[0]?.message).toBe("リンクエラー: main 関数がありません");
   });
 
+  it("C++ の例外には道場の事情を書き足す", () => {
+    expect(parseClangOutput("main.cpp:3:5: error: cannot use 'throw' with exceptions disabled", 1)[0]?.message).toBe(
+      "cannot use 'throw' with exceptions disabled（道場の C++ では例外（try・throw）を使えません）",
+    );
+  });
+
   it("読み取れない失敗は全文を誤りにする", () => {
     expect(parseClangOutput("something odd", 1)).toEqual([{ kind: "ERROR", file: "", line: 0, col: 0, message: "something odd" }]);
     expect(parseClangOutput("", 0)).toEqual([]);

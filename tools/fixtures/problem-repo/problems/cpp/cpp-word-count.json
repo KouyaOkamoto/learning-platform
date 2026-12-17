@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "cpp-word-count",
+  "language": "cpp",
+  "title": "単語の出現回数を数える",
+  "difficulty": 2,
+  "tags": [
+    "map",
+    "文字列"
+  ],
+  "estimatedMinutes": 15,
+  "statement": "N 個の単語を読み、単語ごとの出現回数を、単語の辞書順に出力してください。\n\n## 入力\n\n1行目に N、2行目に N 個の単語（英小文字）が空白区切りで並ぶ。\n\n## 出力\n\n単語ごとに「単語 回数」を1行ずつ、単語の辞書順に出力してください。\n\n## 制約\n\n- 1 ≤ N ≤ 1000\n\n## 例\n\n入力:\n\n```\n5\nb a b c b\n```\n\n出力:\n\n```\na 1\nb 3\nc 1\n```\n",
+  "files": [
+    {
+      "name": "main.cpp",
+      "code": "#include <iostream>\n#include <map>\n#include <string>\n\nint main() {\n    int n;\n    std::cin >> n;\n    // ここに書く\n    return 0;\n}\n"
+    }
+  ],
+  "grading": {
+    "type": "io",
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "5\nb a b c b\n",
+        "expectedOutput": "a 1\nb 3\nc 1\n"
+      },
+      {
+        "name": "1単語",
+        "input": "1\nzoo\n",
+        "expectedOutput": "zoo 1\n",
+        "hidden": true
+      },
+      {
+        "name": "すべて同じ",
+        "input": "4\ndojo dojo dojo dojo\n",
+        "expectedOutput": "dojo 4\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "std::map<std::string, int> はキーの辞書順に並びます。",
+    "count[w]++ で、初めての単語は 0 から数え始めます。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "main.cpp",
+        "code": "#include <iostream>\n#include <map>\n#include <string>\n\nint main() {\n    int n;\n    std::cin >> n;\n    std::map<std::string, int> count;\n    for (int i = 0; i < n; i++) {\n        std::string w;\n        std::cin >> w;\n        count[w]++;\n    }\n    for (const auto& [word, c] : count) {\n        std::cout << word << \" \" << c << \"\\n\";\n    }\n    return 0;\n}\n"
+      }
+    ]
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-17",
+    "purpose": "std::map で数え、辞書順に出力する",
+    "basedOnReview": null
+  }
+}
