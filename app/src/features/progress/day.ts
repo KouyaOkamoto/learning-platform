@@ -1,6 +1,6 @@
 // 進捗ファイル（progress/YYYY-MM-DD.json）を作るための純粋な関数。
 import { validateData, type DailyProgress, type ProgressEntry } from "../../shared/validation";
-import { entryKey } from "@learning-platform/schema/stats";
+import { entryKey, goalCount } from "@learning-platform/schema/stats";
 
 export const MAX_ENTRIES_PER_DAY = 100;
 
@@ -38,7 +38,7 @@ export class MergeError extends Error {}
  * - リモートにある記録（別の端末で記録したものなど）は消さず、書き換えもしない。
  * - 同じ記録（entryKey が同じ）は二重に足さない。
  * - AI の日次チェック欄は残す。ただし記録が増えて目標達成の判定が変わったら goalMet だけ直す
- *   （整合性チェックで goalMet は記録の件数と目標から決まるため）。
+ *   （整合性チェックで goalMet は「初めて挑戦した問題の数」と目標から決まるため）。
  */
 export function mergeDay(
   remote: DailyProgress | null,
@@ -53,7 +53,7 @@ export function mergeDay(
     throw new MergeError(`1日の記録は ${MAX_ENTRIES_PER_DAY} 件までです（${meta.date} は ${entries.length} 件になります）`);
   }
   const dailyGoal = meta.dailyGoal;
-  const dailyCheck = remote?.dailyCheck ? { ...remote.dailyCheck, goalMet: entries.length >= dailyGoal } : null;
+  const dailyCheck = remote?.dailyCheck ? { ...remote.dailyCheck, goalMet: goalCount(entries) >= dailyGoal } : null;
   return {
     file: {
       schemaVersion: 1,

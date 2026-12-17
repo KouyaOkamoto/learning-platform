@@ -3,6 +3,7 @@ import { editorLanguage, runtimeFor } from "../../languages";
 import { IS_DEMO } from "../../shared/github";
 import { Markdown } from "../../shared/markdown";
 import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
+import { useHistory } from "../history";
 import type { CatalogItem } from "../problem-sources";
 import { PushStatus, useProgress, validateEntry } from "../progress";
 import { effectiveTimezone, getSettings } from "../settings";
@@ -10,7 +11,8 @@ import type { ProgressEntry } from "../../shared/validation";
 import { GradePanel } from "./GradePanel";
 import { isAutoGraded, type GradeResult } from "./grading";
 import { RecordDialog, type RecordInput } from "./RecordDialog";
-import { isUnlocked, loadUnlock, markCleared, markGaveUp, saveUnlock, type UnlockState } from "./unlock";
+import { RetryDialog } from "./RetryDialog";
+import { isFrozen, isUnlocked, loadUnlock, markCleared, markGaveUp, saveUnlock, startRetry, type UnlockState } from "./unlock";
 import { useActiveTime } from "./useActiveTime";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { SolutionCompare } from "./SolutionCompare";
@@ -31,7 +33,13 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const [secondsAtOpen, setSecondsAtOpen] = useState(0);
   const { record, statusOf } = useProgress();
   const status = statusOf(repo, p.id);
-  const attempt = (status?.attempts ?? 0) + 1;
+  // これまでに記録した回数。ほかの端末の記録も数えるため、進捗管理リポジトリの記録とブラウザのものの多いほう
+  const { days } = useHistory();
+  const recordedInHistory = useMemo(
+    () => Object.values(days).reduce((n, d) => n + d.entries.filter((e) => e.problem.repository === repo && e.problem.id === p.id).length, 0),
+    [days, repo, p.id],
+  );
+  const recorded = Math.max(status?.attempts ?? 0, recordedInHistory);
   const auto = isAutoGraded(p) ? p : null;
   const runtime = useMemo(() => (auto ? runtimeFor(p.language) : null), [auto, p.language]);
   const runUnavailable = IS_DEMO ? "デモ用ビルドではコードを実行できません。あきらめるボタンで模範解答を見られます。" : undefined;
@@ -40,6 +48,16 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
     setUnlockState(next);
     saveUnlock(repo, p.id, next);
   };
+  // 記録した後は凍結し、「再挑戦」で次の挑戦を始める。凍結中の挑戦の回数は、最後に記録したもの
+  const frozen = isFrozen(unlock, recorded);
+  const attempt = frozen ? recorded : recorded + 1;
+  const [retryOpen, setRetryOpen] = useState(false);
+  const justRecorded = useRef(false);
+  // 記録済みの問題を開いたとき（凍結しているとき）は、再挑戦するか先に聞く。記録した直後は聞かない
+  useEffect(() => {
+    if (frozen && !justRecorded.current) setRetryOpen(true);
+    justRecorded.current = false;
+  }, [frozen]);
   const unlocked = isUnlocked(unlock, !!status?.solved);
   const gaveUpNow = unlock.gaveUpAttempt === attempt;
   const clearedNow = unlock.clearedAttempt === attempt;
@@ -80,6 +98,21 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
     setRecordOpen(true);
   }
 
+  function retry() {
+    flush();
+    setUnlock(startRetry(unlock, recorded));
+    setFiles(starterFiles(p));
+    clearDraft(repo, p.id);
+    latest.current = { files: starterFiles(p), dirty: false };
+    setActive(editableFiles(p)[0]?.name ?? p.files[0]?.name ?? "");
+    setHintsShown(0);
+    setChecked([]);
+    setRecordedAt(null);
+    setCompareOpen(false);
+    timer.reset();
+    setRetryOpen(false);
+  }
+
   function submitRecord(input: RecordInput) {
     const finishedAt = new Date();
     const entry: ProgressEntry = {
@@ -108,6 +141,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
       setRecordError(`記録できません: ${errors.join(" / ")}`);
       return;
     }
+    justRecorded.current = true;
     record(entry);
     if (input.result === "solved") setUnlock(markCleared(unlock, attempt, finishedAt));
     flush();
@@ -237,9 +271,13 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
 
       <section className="editor-pane card" aria-label="解答">
         <div className="editor-status small muted">
-          {unlocked
-            ? "模範解答と比べられます。比べながら直して、次の挑戦として記録できます。"
-            : p.grading.type === "self"
+          {frozen
+            ? `${attempt} 回目の挑戦を記録済みです。解答は凍結しています。「再挑戦」で初期状態から解き直せます。`
+            : attempt > 1
+              ? `${attempt} 回目の挑戦（復習）です。今日の目標の問題数には数えません。`
+              : unlocked
+                ? "模範解答と比べられます。"
+                : p.grading.type === "self"
               ? "この問題は自己判定です。観点で見直し、「解けた」で記録すると模範解答を見られます。"
               : "テストにすべて通るとクリアです。クリアすると模範解答を見られます。"}
         </div>
@@ -252,24 +290,26 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             idPrefix="editor"
           />
           <div className="row">
-            <ConfirmButton
-              label="初期コードに戻す"
-              question="すべてのファイルの書いたコードが消えます。"
-              confirmLabel="戻す"
-              className="secondary small"
-              onConfirm={() => {
-                setFiles(starterFiles(p));
-                clearDraft(repo, p.id);
-              }}
-            />
+            {!frozen && (
+              <ConfirmButton
+                label="初期コードに戻す"
+                question="すべてのファイルの書いたコードが消えます。"
+                confirmLabel="戻す"
+                className="secondary small"
+                onConfirm={() => {
+                  setFiles(starterFiles(p));
+                  clearDraft(repo, p.id);
+                }}
+              />
+            )}
             {unlocked ? (
               <button type="button" className="secondary small" onClick={() => setCompareOpen(true)}>
                 模範解答と比べる
               </button>
             ) : (
               <ConfirmButton
-                label="あきらめて模範解答を見る"
-                question="この挑戦は「解けた」で記録できなくなります。"
+                label={frozen ? "模範解答を見る" : "あきらめて模範解答を見る"}
+                question={frozen ? "クリアする前に模範解答を見ます。" : "この挑戦は「解けた」で記録できなくなります。"}
                 confirmLabel="見る"
                 className="secondary small"
                 onConfirm={() => {
@@ -278,15 +318,21 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
                 }}
               />
             )}
-            <button type="button" className="small" onClick={openRecord}>
-              記録する
-            </button>
+            {frozen ? (
+              <button type="button" className="small" onClick={() => setRetryOpen(true)}>
+                再挑戦
+              </button>
+            ) : (
+              <button type="button" className="small" onClick={openRecord}>
+                記録する
+              </button>
+            )}
           </div>
         </div>
         {(recordedAt || status) && (
           <div className="record-status small">
             {recordedAt ? (
-              <span className="ok-text">記録しました（{recordedAt.toLocaleTimeString()}）。続けて解き直すと、次の挑戦として記録できます。</span>
+              <span className="ok-text">記録しました（{recordedAt.toLocaleTimeString()}）。</span>
             ) : (
               status && (
                 <span className="muted">
@@ -309,6 +355,8 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
           >
             {f.readOnly ? (
               <CodeEditor value={f.code} language={language} readOnly label={`${f.name}（読み取り専用）`} className="main-editor" />
+            ) : frozen ? (
+              <CodeEditor value={files[f.name] ?? ""} language={language} readOnly label={`${f.name}（記録済み・凍結中）`} className="main-editor" />
             ) : (
               <CodeEditor
                 value={files[f.name] ?? ""}
@@ -320,7 +368,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             )}
           </div>
         ))}
-        {auto && <GradePanel problem={auto} files={files} runtime={runtime} unavailable={runUnavailable} onGraded={onGraded} />}
+        {auto && !frozen && <GradePanel key={attempt} problem={auto} files={files} runtime={runtime} unavailable={runUnavailable} onGraded={onGraded} />}
       </section>
 
       <RecordDialog
@@ -330,6 +378,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
         seconds={secondsAtOpen}
         hintsUsed={hintsShown}
         attempt={attempt}
+        review={attempt > 1}
         error={recordError}
         solvedBlocked={solvedBlocked}
         initialResult={clearedNow ? "solved" : gaveUpNow ? "unsolved" : null}
@@ -340,10 +389,12 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
         onClose={() => setCompareOpen(false)}
         problem={p}
         files={files}
-        onChange={setFile}
+        onChange={frozen ? undefined : setFile}
         initialFile={p.files.find((f) => f.name === active && !f.readOnly) ? active : undefined}
         language={language}
       />
+
+      <RetryDialog open={retryOpen} onClose={() => setRetryOpen(false)} onRetry={retry} recorded={recorded} />
     </article>
   );
 }

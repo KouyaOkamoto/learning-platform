@@ -734,10 +734,20 @@ input.narrow {
 .record-status .notice {
   margin: 0;
 }
+/* 中身の高さに合わせる（dialog は画面に固定されているため、auto だと画面いっぱいに伸びる） */
 .modal.record-modal {
   width: min(640px, 96vw);
-  height: auto;
+  height: fit-content;
   max-height: 92vh;
+}
+.modal.retry-modal {
+  width: min(520px, 96vw);
+  height: fit-content;
+  max-height: 92vh;
+}
+.retry-modal p,
+.record-modal form > p {
+  margin: 0;
 }
 .choice-group {
   border: none;
@@ -811,6 +821,10 @@ input.narrow {
   font-size: 0.75rem;
   font-weight: 400;
   align-self: center;
+}
+.kpi dd.kpi-note {
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 .kpi-unit {
   font-size: 0.85rem;

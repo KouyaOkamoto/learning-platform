@@ -20,6 +20,7 @@ export function RecordDialog({
   seconds,
   hintsUsed,
   attempt,
+  review,
   error,
   solvedBlocked,
   initialResult,
@@ -30,6 +31,8 @@ export function RecordDialog({
   seconds: number;
   hintsUsed: number;
   attempt: number;
+  /** 解き直し（2回目以降の挑戦）。復習として記録し、今日の目標には数えない */
+  review?: boolean;
   /** 記録できなかったときの理由（検証エラーなど） */
   error?: string | null;
   /** 「解けた」を選べない理由（あきらめた、テストに通っていない）。null なら選べる */
@@ -107,6 +110,8 @@ export function RecordDialog({
         <p className="small muted">
           自動で記録: 所要時間 {formatDuration(seconds)}・ヒント {hintsUsed} 個・{attempt} 回目の挑戦・今のコード
         </p>
+        {review && <p className="small muted">同じ問題の解き直しなので、復習として記録します。週ごとの集計や累計には数えますが、今日の目標の問題数には数えません。</p>}
+        <p className="small muted">記録すると解答は凍結します。解き直すときは「再挑戦」から初期状態で始めます。</p>
         {error && <p className="error small">{error}</p>}
         <div className="row row-end">
           <button type="button" className="secondary" onClick={onClose}>

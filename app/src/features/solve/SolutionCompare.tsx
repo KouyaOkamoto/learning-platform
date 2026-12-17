@@ -1,4 +1,5 @@
-// 模範解答と自分のコードを左右に並べて比べるモーダル。右側は編集でき、変更はそのまま解答に反映される。
+// 模範解答と自分のコードを左右に並べて比べるモーダル。右側は編集でき、変更はそのまま解答に反映される
+// （記録して凍結している解答は、読むだけ）。
 // ファイルが複数あるときは、タブで比べるファイルを切り替える（左右は同じファイルを出す）。
 import { useEffect, useMemo, useState } from "react";
 import type { Extension } from "@codemirror/state";
@@ -20,7 +21,8 @@ export function SolutionCompare({
   onClose: () => void;
   problem: Problem;
   files: FileMap;
-  onChange: (name: string, code: string) => void;
+  /** 省略すると、自分のコードも読むだけにする */
+  onChange?: (name: string, code: string) => void;
   initialFile?: string;
   language: Extension;
 }) {
@@ -46,12 +48,13 @@ export function SolutionCompare({
         <section className="compare-pane">
           <h3>
             あなたのコード <span className="mono small muted">{active}</span>{" "}
-            <span className="small muted">（ここで直した内容は解答に反映されます）</span>
+            <span className="small muted">{onChange ? "（ここで直した内容は解答に反映されます）" : "（記録した解答）"}</span>
           </h3>
           <CodeEditor
             key={`mine-${active}`}
             value={files[active] ?? ""}
-            onChange={(code) => onChange(active, code)}
+            onChange={onChange && ((code) => onChange(active, code))}
+            readOnly={!onChange}
             language={language}
             label={`あなたのコード ${active}`}
           />
