@@ -1,0 +1,34 @@
+<!--
+  C# 道場の実行環境。ブラウザ（WebAssembly の .NET）の中で C# コンパイラ（Roslyn）を動かし、ユーザのコードを
+  コンパイルして実行する。npm run build:csharp -w app でビルドし、出力（_framework/）を public/runtime/csharp/ に置く。
+  ビルドには .NET SDK 10 が要る（ワークロードは要らない）。
+-->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 数や日付の表示を環境に左右されないようにする（CI の dotnet でも同じ表示になる） -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- コンパイラのメッセージは英語だけにする（他の言語の道場と同じ） -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- 例外のメッセージを読める文にする（既定ではサイズを減らすために Arg_NullReferenceException のような鍵だけになる） -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <!-- ユーザのコードが使う標準ライブラリを削らない -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- ブラウザで使えない API の警告（Console など。ユーザのコードでは Shim の Console を使う）、トリミングの警告 -->
+    <NoWarn>$(NoWarn);CA1416;IL2026;IL2104</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <!-- ユーザのコードは .NET 8 の参照アセンブリに対してコンパイルする（問題リポジトリの CI の .NET 8 と同じ API） -->
+    <PackageReference Include="Basic.Reference.Assemblies.Net80" Version="1.8.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ユーザのコードと一緒にコンパイルするソース（この実行環境自身にはコンパイルしない） -->
+    <Compile Remove="Shim/**" />
+    <EmbeddedResource Include="Shim/DojoConsole.cs" LogicalName="DojoConsole.cs" />
+  </ItemGroup>
+</Project>

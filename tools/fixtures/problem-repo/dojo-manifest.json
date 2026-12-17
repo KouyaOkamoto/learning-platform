@@ -70,6 +70,17 @@
       ]
     },
     {
+      "id": "csharp-sum-of-evens",
+      "language": "csharp",
+      "path": "problems/csharp/csharp-sum-of-evens.json",
+      "title": "偶数の合計を求める",
+      "difficulty": 1,
+      "tags": [
+        "LINQ",
+        "配列"
+      ]
+    },
+    {
       "id": "javascript-array-chunk",
       "language": "javascript",
       "path": "problems/javascript/javascript-array-chunk.json",

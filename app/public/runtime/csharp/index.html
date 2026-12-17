@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      C# の実行環境を動かす Worker（worker.js）の持ち主になるページ。道場の画面が見えない iframe で開き、
+      その中で worker.js を Worker として作る（Worker はこのページの CSP を引き継ぐ）。
+      .NET と C# コンパイラ（_framework/。app/runtimes/csharp/ をビルドしたもの）は自サイトに置くので、外への通信は許さない。
+      このページ自体はスクリプトを持たない。Worker を作る・止めるのは道場の画面の側（languages/worker-runtime.ts）。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>C# runtime</title>
+  </head>
+  <body></body>
+</html>

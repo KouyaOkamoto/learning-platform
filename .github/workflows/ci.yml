@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   test:
-    # スキーマの記入例、アプリのテスト、テンプレートの同期・検証・解答チェック（Java・Python・gcc を使う）、アプリのビルド
+    # スキーマの記入例、アプリのテスト、テンプレートの同期・検証・解答チェック（Java・Python・gcc・.NET を使う）、C# の実行環境とアプリのビルド
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +18,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # C# の実行環境（app/runtimes/csharp/。ブラウザの .NET と C# コンパイラ）をビルドして public/runtime/csharp/ に置く
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: npm run build:csharp -w @learning-platform/app
       - run: npm test
       - run: npm run build

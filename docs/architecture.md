@@ -73,6 +73,14 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
     - C++ の例外は使えない。同梱の libc++abi が例外なしでビルドされていて、libunwind もないため（`-fno-exceptions` を付けないと標準ライブラリの中の throw でリンクに失敗する）。`try`・`throw` はコンパイルエラーになり、道場の事情を書き足して出す。標準ライブラリの中で起きる例外（`stoi` など）はメッセージを標準エラーに出して abort する。
     - g++ にある `<bits/stdc++.h>` はないので、よく使う標準ヘッダをまとめて読むものを `dojo-include/bits/stdc++.h` に置き、`-isystem` で読めるようにする。
     - C++ のコンパイルは標準ヘッダの読み込みが大半で、1回 2〜3 秒かかる（最適化の段階を変えてもほとんど変わらない）。
+  - C# は、ブラウザの .NET（Mono の WebAssembly 版）の上で C# コンパイラ（Roslyn）を動かす（`runtimes/csharp/` の .NET プロジェクト。`npm run build:csharp` で `public/runtime/csharp/_framework/` にビルドする。ビルドの出力はコミットせず、ci と pages のワークフローが .NET SDK 10 でビルドする）。Worker は `public/runtime/csharp/worker.js`、iframe の CSP は自サイトと `wasm-unsafe-eval` だけを許す。
+    - ユーザのコードは .NET 8 の参照アセンブリ（`Basic.Reference.Assemblies.Net80`）に対して C# 12 でコンパイルし、問題リポジトリの CI（.NET 8、ImplicitUsings）と同じ global using を足す。実行は .NET 10 の実行環境の上。実行ごとに collectible な AssemblyLoadContext に読み込むので、static なフィールドは次の実行に残らない。
+    - ブラウザの .NET では標準入力（`Console.In`）が使えないので、`System.Console` の代わり（`runtimes/csharp/Shim/DojoConsole.cs`）をユーザのコードと一緒にコンパイルする。C# はソースにある型を参照アセンブリの型より優先する（警告 CS0436 は出さない）。`OpenStandardInput`・`OpenStandardOutput` も使える。
+    - スタックトレースの行番号: ブラウザの .NET は、あとから読み込んだアセンブリの行番号を出さないので、フレームの IL オフセットから PDB の sequence point を引いて「ファイル:行」を付ける。
+    - ブラウザの .NET は1本のスレッドで動き、タスクの完了を同期で待てない（`Cannot wait on monitors`）。Roslyn が PDB を書くときにこれが起き、起動直後だけ失敗するので、Worker は一度ブラウザに処理を返してからやり直す。async Main はコンパイラが作る同期の入口（`<Main>`）を飛ばして直接 await する。
+    - 深すぎる再帰（スタックオーバーフロー）と `Environment.Exit` は .NET ごと止める。Worker は結果に fatal を付け、`worker-runtime.ts` が Worker を作り直す。
+    - 部品（約 39MB）はビルドが作った gzip（約 15MB）だけを置き、Worker が展開して .NET に渡す（GitHub Pages は .wasm を圧縮して送らないことがあるため）。Worker では Cache Storage に置く機能（`cacheBootResources`）が動かない（`document` を使う）ので切る。
+    - `dotnet.js` は、読み込まれたときに `onmessage` を持つ Worker を自分のスレッド用の Worker と見なして待ち続けるので、先に `globalThis.dotnetSidecar = true` とする。
 - **採点とクリア**（`features/solve/`）:
   - 自動採点（`io`・`function`）は、テストケースをすべて通り、書き方の決まり（`grading.rules`）もすべて守ればクリア。`io` はテストケースごとに `main` を実行し、`function` はハーネスを1回実行する。非公開のテストは名前と合否だけを出す（`grading.ts`）。
   - 「自分の入力で試す」: 採点とは別に、ユーザが書いた入力でコードを動かす（`io` は標準入力を1つ渡して `main` を実行し、`function` は書いた呼び出しの式だけをハーネスで実行して戻り値を出す）。採点ではないのでクリアにはならない。入力の初期値は最初の公開テストケース。
