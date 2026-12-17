@@ -2,8 +2,11 @@
 // 生 HTML は無効にし、描画結果をさらにサニタイズする。リンクは http(s) と mailto だけを許し、別タブで開く。
 import MarkdownIt from "markdown-it";
 import DOMPurify from "dompurify";
+import cjkFriendly from "markdown-it-cjk-friendly";
 
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+// 日本語の文中で **太字** が効くようにする（標準の規則では、閉じる ** の直前が「）」などの記号で
+// 直後が文字だと強調にならない。例: **幅優先探索（BFS）**を）。
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false }).use(cjkFriendly);
 
 const SAFE_URL = /^(?:https?:|mailto:|#)/i;
 

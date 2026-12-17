@@ -41,6 +41,11 @@ describe("renderMarkdown", () => {
     expect(dangerous(renderMarkdown(input))).toEqual([]);
   });
 
+  it("emphasizes Japanese text that ends with a bracket", () => {
+    expect(renderMarkdown("**幅優先探索（BFS）**を使う")).toContain("<strong>幅優先探索（BFS）</strong>を使う");
+    expect(renderMarkdown("方法（**2つのポインタ**）で")).toContain("<strong>2つのポインタ</strong>");
+  });
+
   it("keeps raw HTML visible as text instead of rendering it", () => {
     expect(renderMarkdown("<b>x</b>")).toContain("&lt;b&gt;");
   });
