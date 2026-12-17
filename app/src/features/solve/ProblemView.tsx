@@ -15,6 +15,7 @@ import { RetryDialog } from "./RetryDialog";
 import { isFrozen, isUnlocked, loadUnlock, markCleared, markGaveUp, saveUnlock, startRetry, type UnlockState } from "./unlock";
 import { useActiveTime } from "./useActiveTime";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
+import { clearSession, loadSession, saveSession } from "./session";
 import { SolutionCompare } from "./SolutionCompare";
 import { editableFiles, mergeDraft, modifiedFiles, starterFiles, type FileMap } from "./workspace";
 
@@ -23,13 +24,15 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const { repo, problem: p } = item;
   const [files, setFiles] = useState<FileMap>(() => mergeDraft(p, loadDraft(repo, p.id)));
   const [active, setActive] = useState(() => editableFiles(p)[0]?.name ?? p.files[0]?.name ?? "");
-  const [hintsShown, setHintsShown] = useState(0);
+  // 記録していない挑戦の時間とヒントの数は、ページを離れて戻っても続きから数える
+  const [saved] = useState(() => loadSession(repo, p.id));
+  const [hintsShown, setHintsShown] = useState(() => Math.min(saved?.hintsShown ?? 0, p.hints.length));
   const [checked, setChecked] = useState<boolean[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
   const [recordedAt, setRecordedAt] = useState<Date | null>(null);
-  const timer = useActiveTime();
+  const timer = useActiveTime(saved ? { startedAt: new Date(saved.startedAt), elapsedMs: saved.elapsedMs } : undefined);
   const [secondsAtOpen, setSecondsAtOpen] = useState(0);
   const { record, statusOf } = useProgress();
   const status = statusOf(repo, p.id);
@@ -71,6 +74,31 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   function onGraded(r: GradeResult) {
     if (r.kind === "graded" && r.cleared) setUnlock(markCleared(unlock, attempt, new Date()));
   }
+  // 挑戦の途中経過を保存する。凍結中（記録済みで再挑戦していない）は挑戦の途中ではないので保存しない
+  const sessionRef = useRef({ frozen, hintsShown, startedAt: timer.startedAt });
+  sessionRef.current = { frozen, hintsShown, startedAt: timer.startedAt };
+  function persistSession() {
+    const { frozen, hintsShown, startedAt } = sessionRef.current;
+    if (frozen) return;
+    saveSession(repo, p.id, { startedAt: startedAt.toISOString(), elapsedMs: timer.elapsedMs(), hintsShown });
+  }
+  useEffect(() => {
+    persistSession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintsShown]);
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && persistSession();
+    const t = setInterval(persistSession, 15000);
+    window.addEventListener("pagehide", persistSession);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("pagehide", persistSession);
+      document.removeEventListener("visibilitychange", onHide);
+      persistSession();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const language = useMemo(() => editorLanguage(p.language), [p.language]);
   const modified = useMemo(() => modifiedFiles(p, files), [p, files]);
   const setFile = (name: string, code: string) => setFiles((fs) => (fs[name] === code ? fs : { ...fs, [name]: code }));
@@ -110,6 +138,8 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
     setRecordedAt(null);
     setCompareOpen(false);
     timer.reset();
+    clearSession(repo, p.id);
+    sessionRef.current = { ...sessionRef.current, frozen: false, hintsShown: 0, startedAt: new Date() };
     setRetryOpen(false);
   }
 
@@ -146,6 +176,8 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
     if (input.result === "solved") setUnlock(markCleared(unlock, attempt, finishedAt));
     flush();
     timer.reset();
+    clearSession(repo, p.id);
+    sessionRef.current = { ...sessionRef.current, frozen: true };
     setRecordedAt(finishedAt);
     setRecordOpen(false);
   }

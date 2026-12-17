@@ -1,9 +1,10 @@
 // 問題に取り組んだ時間。タブが見えている間だけ数える（席を外してタブを閉じた時間などを入れないため）。
+// initial を渡すと、その時間から数え始める（ページを離れて戻ったとき、前の続きから数えるため）。
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function useActiveTime() {
-  const [startedAt, setStartedAt] = useState(() => new Date());
-  const acc = useRef(0); // これまでに数えた時間（ミリ秒）
+export function useActiveTime(initial?: { startedAt: Date; elapsedMs: number }) {
+  const [startedAt, setStartedAt] = useState(() => initial?.startedAt ?? new Date());
+  const acc = useRef(initial?.elapsedMs ?? 0); // これまでに数えた時間（ミリ秒）
   const since = useRef<number | null>(document.visibilityState === "visible" ? Date.now() : null);
 
   useEffect(() => {
@@ -19,11 +20,11 @@ export function useActiveTime() {
     return () => document.removeEventListener("visibilitychange", onChange);
   }, []);
 
+  /** 今までの時間（ミリ秒） */
+  const elapsedMs = useCallback(() => acc.current + (since.current !== null ? Date.now() - since.current : 0), []);
+
   /** 今までの時間（秒） */
-  const seconds = useCallback(() => {
-    const running = since.current !== null ? Date.now() - since.current : 0;
-    return Math.round((acc.current + running) / 1000);
-  }, []);
+  const seconds = useCallback(() => Math.round(elapsedMs() / 1000), [elapsedMs]);
 
   /** 記録したあと、次の挑戦のために数え直す */
   const reset = useCallback(() => {
@@ -32,7 +33,7 @@ export function useActiveTime() {
     setStartedAt(new Date());
   }, []);
 
-  return { startedAt, seconds, reset };
+  return { startedAt, seconds, elapsedMs, reset };
 }
 
 export function formatDuration(seconds: number): string {
