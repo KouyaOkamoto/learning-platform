@@ -44,7 +44,7 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
 - **公開**: main に入ると `.github/workflows/pages.yml` が本番ビルドを GitHub Pages に置く（Settings → Pages の Source は「GitHub Actions」）。
 
 - **ルーティング**: ハッシュ方式（`#/dojo/java`）。サーバー側の設定なしで、どの URL の下に置いても動く。出力は相対パス（`base: "./"`）。
-- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。Java の実行環境のページ（`public/runtime/java/index.html`）だけは別の CSP を持つ（下の「コードの実行」）。
+- **CSP**: 本番ビルドの `index.html` に meta タグで入れる。通信先は自サイトと `https://api.github.com` だけ。開発サーバーには入れない（HMR がインラインスクリプトを使うため）。言語の実行環境のページ（`public/runtime/java/index.html`・`public/runtime/python/index.html`）だけは別の CSP を持つ（下の「コードの実行」）。
 - **コードエディタ（CodeMirror 6）はシャドウルートの中に置く。** CodeMirror は通常 `<style>` を差し込むため `style-src 'self'` に止められる。シャドウルートの中では構築可能スタイルシート（adoptedStyleSheets）を使い、これは CSP の対象外なので、CSP を緩めずに済む。色は CSS 変数で渡す。エディタ部品は `shared/ui/CodeEditor.tsx`、言語ごとのハイライト設定は `languages/editor.ts`。
 - **問題はファイルの組で持つ。** エディタはファイルごとのタブで切り替え、ファイルごとにエディタを持つ（タブを切り替えても元に戻す履歴が残る）。下書きは `{ files: { ファイル名: コード } }` で保存し、問題の更新でファイルが増減しても今あるファイルの分だけ使う（`features/solve/workspace.ts`）。
 - **問題のキャッシュには検証の規則の指紋を記録する。** 指紋はビルド時にスキーマと `checks.js` から計算する（`SCHEMA_FINGERPRINT`）。アプリの更新で規則が変わったら、ブラウザに残った古いキャッシュは使わずに、すべて取り込み直す。コミットが変わらなくても取り込み直すので、古い形のデータで画面が壊れない。
@@ -55,7 +55,10 @@ TypeScript + React + Vite で作る。ビルド結果は静的ファイルだけ
   - iframe は道場と同じオリジンにある。sandbox で別オリジンにする（トークンのある localStorage から切り離す）のも試したが、CheerpJ が起動しなかった。CheerpJ の上の Java のコードから JavaScript を呼ぶ口（natives）は渡していない。
   - CheerpJ はメインスレッドで動き、別スレッドから止められない。仕様では Web Worker で動かすとしていたが、代わりに `runtimes/java/` の Runner がユーザのコードのループとメソッドの先頭に時間切れの確認（`dojo.G.t()`）を差し込み、制限時間を超えたら例外で止める。実行中は画面が止まる。
   - Runner は useClaude の Java 道場（`toys/java-dojo/runner`）のものをもとに、標準入力を変えて何度も実行できるようにした。実行のたびにクラスを読み込み直すので、static な変数は毎回初期状態になる。jar は `runtimes/java/build.sh`（JDK 21）で作ってコミットする。
-  - 解答画面を開いたときに読み込みを始める。初回は 15 秒ほどかかる（2回目からはブラウザのキャッシュ）。デモ用ビルドでは実行しない（アーティファクトの CSP で CheerpJ を読み込めないため）。
+  - Java は解答画面を開いたときに読み込みを始める。初回は 15 秒ほどかかる（2回目からはブラウザのキャッシュ）。デモ用ビルドでは実行しない（アーティファクトの CSP で CheerpJ を読み込めないため）。
+  - Python は Pyodide（ブラウザ内の Python 3.14。WebAssembly）を Web Worker で動かす（`public/runtime/python/worker.js`、`languages/worker-runtime.ts`）。Pyodide は配布元（`cdn.jsdelivr.net`）から読み込む。Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（`public/runtime/python/index.html`。`cdn.jsdelivr.net` と `wasm-unsafe-eval` だけを許す CSP を持ち、スクリプトは持たない）の中で、道場の画面から Worker を作る。道場の画面の CSP は変えない。Worker の中からは localStorage（トークンの置き場所）に触れない。
+  - Worker は構文の確認と1回の実行だけを受け持ち、時間はメインスレッドで計る。制限時間を過ぎたら Worker を止めて（terminate）作り直すので、無限ループでも画面は止まらない。1回の採点で3回時間切れになったら、残りは実行しない（作り直すたびに読み込みに 2 秒ほどかかるため）。実行のたびにユーザのモジュールを読み込み直す。標準出力は Java と同じく 64 KB で切る。
+  - Pyodide の `pyodide.js` を `importScripts` で読む書き方は、この環境では読み込みに失敗したので、モジュールの Worker から `pyodide.mjs` を import する。
 - **採点とクリア**（`features/solve/`）:
   - 自動採点（`io`・`function`）は、テストケースをすべて通り、書き方の決まり（`grading.rules`）もすべて守ればクリア。`io` はテストケースごとに `main` を実行し、`function` はハーネスを1回実行する。非公開のテストは名前と合否だけを出す（`grading.ts`）。
   - 「自分の入力で試す」: 採点とは別に、ユーザが書いた入力でコードを動かす（`io` は標準入力を1つ渡して `main` を実行し、`function` は書いた呼び出しの式だけをハーネスで実行して戻り値を出す）。採点ではないのでクリアにはならない。入力の初期値は最初の公開テストケース。

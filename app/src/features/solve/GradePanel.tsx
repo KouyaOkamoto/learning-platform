@@ -1,6 +1,6 @@
 // 自動採点の欄。言語の実行環境でテストケースを実行し、結果を出す。
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { CompileDiagnostic, Runtime, RuntimeStatus } from "../../languages";
+import { getLanguage, type CompileDiagnostic, type Runtime, type RuntimeStatus } from "../../languages";
 import {
   buildCustomRequest,
   buildRequest,
@@ -140,12 +140,12 @@ export function GradePanel({
       </details>
       {status.state === "error" && (
         <p className="notice error small">
-          Java の実行環境を読み込めませんでした: {status.message}。ページを読み込み直してください。
+          {getLanguage(problem.language)?.name ?? problem.language} の実行環境を読み込めませんでした: {status.message}。ページを読み込み直してください。
         </p>
       )}
       {failure && <p className="notice error small">{failure}</p>}
-      {result && !running && <GradeResultView result={result} />}
-      {custom && !running && <CustomRunView result={custom} isIo={isIo} />}
+      {result && !running && <GradeResultView result={result} language={problem.language} />}
+      {custom && !running && <CustomRunView result={custom} isIo={isIo} language={problem.language} />}
     </section>
   );
 }
@@ -156,14 +156,19 @@ function runtimeLabel(s: RuntimeStatus): string {
   return "";
 }
 
-function GradeResultView({ result }: { result: GradeResult }) {
+/** 実行前の検査で見つかった誤りの呼び名。コンパイルしない言語では構文エラー */
+function errorLabel(language: string): string {
+  return language === "python" || language === "javascript" ? "構文エラー" : "コンパイルエラー";
+}
+
+function GradeResultView({ result, language }: { result: GradeResult; language: string }) {
   if (result.kind === "internal") {
     return <pre className="notice error small grade-pre">{`実行環境の内部エラー:\n${result.error}`}</pre>;
   }
   if (result.kind === "compile-error") {
     return (
       <div className="grade-result">
-        <p className="grade-summary fail">コンパイルエラー</p>
+        <p className="grade-summary fail">{errorLabel(language)}</p>
         <Diagnostics items={result.diagnostics.filter((d) => d.kind === "ERROR")} />
         {result.error && <pre className="grade-pre small">{result.error}</pre>}
       </div>
@@ -204,14 +209,14 @@ function GradeResultView({ result }: { result: GradeResult }) {
 
 const STATUS_LABEL: Record<"timeout" | "exception" | "error", string> = { timeout: "時間切れ", exception: "例外", error: "実行できません" };
 
-function CustomRunView({ result, isIo }: { result: CustomRunResult; isIo: boolean }) {
+function CustomRunView({ result, isIo, language }: { result: CustomRunResult; isIo: boolean; language: string }) {
   if (result.kind === "internal") {
     return <pre className="notice error small grade-pre">{`実行環境の内部エラー:\n${result.error}`}</pre>;
   }
   if (result.kind === "compile-error") {
     return (
       <div className="grade-result">
-        <p className="grade-summary fail">コンパイルエラー</p>
+        <p className="grade-summary fail">{errorLabel(language)}</p>
         <Diagnostics items={result.diagnostics.filter((d) => d.kind === "ERROR")} />
         {result.error && <pre className="grade-pre small">{result.error}</pre>}
       </div>
