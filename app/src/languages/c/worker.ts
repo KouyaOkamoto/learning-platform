@@ -26,8 +26,19 @@ type ClangCommand = (
 const LANG = new URL(self.location.href).searchParams.get("lang") === "cpp" ? "cpp" : "c";
 const LABEL = LANG === "cpp" ? "C++" : "C";
 const SOURCE = LANG === "cpp" ? /\.cpp$/ : /\.c$/;
+// C++ は例外なし（同梱の C++ ライブラリが例外に対応していないため。try・throw はコンパイルエラーになり、
+// 標準ライブラリの中で起きる例外は、メッセージを出して異常終了する）
 const FLAGS =
-  LANG === "cpp" ? ["clang++", "-std=c++17", "-O2", "-fno-exceptions"] : ["clang", "-std=c17", "-O2"];
+  LANG === "cpp"
+    ? ["clang++", "-std=c++17", "-O2", "-fno-exceptions", "-isystem", "dojo-include"]
+    : ["clang", "-std=c17", "-O2"];
+/** g++ にある <bits/stdc++.h> の代わり（よく使う標準ヘッダをまとめて読む）。C++ のときだけ置く */
+const STDCPP_HEADERS =
+  "algorithm array bitset cassert cctype cfloat climits cmath complex cstdint cstdio cstdlib cstring ctime deque functional iomanip iostream istream iterator limits list map memory numeric optional ostream queue random set sstream stack string string_view tuple type_traits unordered_map unordered_set utility variant vector";
+const EXTRA_FILES: Tree =
+  LANG === "cpp"
+    ? { "dojo-include": { bits: { "stdc++.h": STDCPP_HEADERS.split(" ").map((h) => `#include <${h}>`).join("\n") + "\n" } } }
+    : {};
 
 const post = (m: object) => (self as unknown as Worker).postMessage(m);
 
@@ -90,7 +101,7 @@ async function compile(files: FileIn[]) {
   if (!files.some((f) => SOURCE.test(f.name) && hasMain(f.code))) {
     return { diagnostics: [{ kind: "ERROR", file: "", line: 0, col: 0, message: "main 関数がありません" }], artifact: null };
   }
-  const tree: Tree = Object.fromEntries(files.map((f) => [f.name, f.code]));
+  const tree: Tree = { ...EXTRA_FILES, ...Object.fromEntries(files.map((f) => [f.name, f.code])) };
   const chunks: Uint8Array[] = [];
   const collect = (b: Uint8Array | null) => {
     if (b) chunks.push(b.slice());

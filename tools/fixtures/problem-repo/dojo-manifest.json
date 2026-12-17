@@ -59,6 +59,17 @@
       ]
     },
     {
+      "id": "cpp-word-count",
+      "language": "cpp",
+      "path": "problems/cpp/cpp-word-count.json",
+      "title": "単語の出現回数を数える",
+      "difficulty": 2,
+      "tags": [
+        "map",
+        "文字列"
+      ]
+    },
+    {
       "id": "javascript-array-chunk",
       "language": "javascript",
       "path": "problems/javascript/javascript-array-chunk.json",

@@ -12,7 +12,7 @@ export const LANGUAGES: LanguageConfig[] = [
   { id: "python", name: "Python", available: true },
   { id: "javascript", name: "JavaScript", available: true },
   { id: "c", name: "C", available: true },
-  { id: "cpp", name: "C++", available: false },
+  { id: "cpp", name: "C++", available: true },
   { id: "csharp", name: "C#", available: false },
 ];
 

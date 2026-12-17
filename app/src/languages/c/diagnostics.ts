@@ -13,7 +13,7 @@ export function parseClangOutput(stderr: string, exitCode: number): CompileDiagn
     if (m) {
       const [, file = "", ln, col, level, message = ""] = m;
       const kind = level === "warning" ? "WARNING" : level === "note" ? "NOTE" : "ERROR";
-      out.push({ kind, file, line: Number(ln), col: Number(col), message });
+      out.push({ kind, file, line: Number(ln), col: Number(col), message: explain(message) });
       continue;
     }
     const l = LINKER.exec(line);
@@ -23,6 +23,12 @@ export function parseClangOutput(stderr: string, exitCode: number): CompileDiagn
     out.push({ kind: "ERROR", file: "", line: 0, col: 0, message: stderr.trim() || `コンパイラが終了コード ${exitCode} で終わりました` });
   }
   return out;
+}
+
+/** 道場ならではの理由がある誤りに説明を足す。 */
+function explain(message: string): string {
+  if (/with exceptions disabled/.test(message)) return `${message}（道場の C++ では例外（try・throw）を使えません）`;
+  return message;
 }
 
 function linkerMessage(m: string): string {

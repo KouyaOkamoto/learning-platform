@@ -11,6 +11,7 @@ const EDITOR_LANGUAGES: Partial<Record<Language, () => Extension>> = {
   python: () => python(),
   javascript: () => javascript(),
   c: () => cpp(),
+  cpp: () => cpp(),
 };
 
 /** 言語のハイライト設定。未対応の言語はハイライトなし。 */

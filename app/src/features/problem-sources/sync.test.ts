@@ -72,11 +72,12 @@ describe("syncRepository", () => {
       "java-stream-refactor-loop",
       "python-dict-word-freq",
       "c-reverse-array",
+      "cpp-word-count",
       "javascript-array-chunk",
     ]);
     expect(cache.invalid).toEqual([]);
     expect(cache.warnings).toEqual([]);
-    expect(fetched).toBe(6);
+    expect(fetched).toBe(7);
   });
 
   it("excludes invalid problems with reasons and keeps the rest", async () => {
@@ -87,7 +88,7 @@ describe("syncRepository", () => {
     delete files["problems/c/c-reverse-array.json"];
     const { client } = fakeGitHub({ [C1]: files }, C1);
     const { cache } = await syncRepository(client, repo, undefined, fixedNow);
-    expect(cache.problems).toHaveLength(4);
+    expect(cache.problems).toHaveLength(5);
     expect(cache.invalid).toEqual([
       { path: "problems/java/java-stream-word-count.json", id: "java-stream-word-count", errors: ["/difficulty must be <= 5"] },
       { path: "problems/c/c-reverse-array.json", id: "c-reverse-array", errors: ["manifest にあるファイルが見つかりません"] },
@@ -125,7 +126,7 @@ describe("syncRepository", () => {
     expect(isCurrentCache({ ...first.cache, schema: undefined } as unknown as RepoCache)).toBe(false);
     calls.files.length = 0;
     const second = await syncRepository(client, repo, stale, fixedNow);
-    expect(calls.files).toHaveLength(7);
+    expect(calls.files).toHaveLength(8);
     expect(second.cache.problems.every((p) => Array.isArray(p.files))).toBe(true);
     expect(isCurrentCache(second.cache)).toBe(true);
   });
@@ -141,10 +142,10 @@ describe("syncRepository", () => {
 
     const { client: client2, calls: calls2 } = fakeGitHub({ [C1]: v1, [C2]: v2 }, C2);
     const second = await syncRepository(client2, repo, first.cache, fixedNow);
-    expect(calls.files).toHaveLength(7);
+    expect(calls.files).toHaveLength(8);
     expect(calls2.files).toEqual(["dojo-manifest.json", "problems/java/java-stream-word-count.json"]);
     expect(second.cache.problems.find((x) => x.id === "java-stream-word-count")!.hints).toContain("追加のヒント");
-    expect(second.cache.problems).toHaveLength(6);
+    expect(second.cache.problems).toHaveLength(7);
   });
 
   it("warns when manifest.repository names another repository", async () => {
