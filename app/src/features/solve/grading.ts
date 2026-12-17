@@ -1,9 +1,9 @@
 // 自動採点（io / function）。言語の実行環境でテストケースを実行し、期待値と比べる。
 // 比べ方は問題リポジトリの検証（.dojo/tools/check-solutions.mjs）と同じ規則（packages/schema）を使う。
 import { IO_ENTRY_FILES, normalizeOutput } from "@learning-platform/schema";
-import { buildFunctionHarness, parseHarnessOutput, sameResult } from "@learning-platform/schema/harness";
+import { buildFunctionHarness, parseHarnessOutput, RESULT_MARK, sameResult } from "@learning-platform/schema/harness";
 import { checkRules, type RuleResult } from "@learning-platform/schema/rules";
-import type { CompileDiagnostic, ExecutionRequest, ExecutionResult } from "../../languages";
+import type { CompileDiagnostic, ExecutionRequest, ExecutionResult, ProgramRun } from "../../languages";
 import type { Problem } from "../../shared/validation";
 import type { FileMap } from "./workspace";
 
@@ -139,4 +139,60 @@ export function grade(p: AutoProblem, files: FileMap, result: ExecutionResult): 
     warnings,
     diagnostics: result.diagnostics,
   };
+}
+
+// ---- 自分の入力で実行 -----------------------------------------------------------
+// 採点とは別に、ユーザが書いた入力でコードを動かして結果を見る。io は標準入力、function は呼び出しの式。
+
+/** 自分の入力で試すときの入力の初期値（最初の公開テストケース）。 */
+export function customInputExample(p: AutoProblem): string {
+  if (p.grading.type === "io") return p.grading.testCases.find((t) => !t.hidden)?.input ?? "";
+  return p.grading.testCases.find((t) => !t.hidden)?.call ?? "";
+}
+
+export function buildCustomRequest(p: AutoProblem, files: FileMap, input: string): ExecutionRequest {
+  const all = gradingFiles(p, files);
+  const limitMs = p.grading.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
+  if (p.grading.type === "io") {
+    const entry = IO_ENTRY_FILES[p.language];
+    if (!entry) throw new Error(`${p.language} の入出力の実行にはまだ対応していません`);
+    return { files: all, entry: entryName(entry), inputs: [input], limitMs };
+  }
+  const harness = buildFunctionHarness(p.language, all, [{ call: input }]);
+  return { files: [...all, ...harness.files], entry: entryName(harness.entry), inputs: [""], limitMs };
+}
+
+export type CustomRunResult =
+  | { kind: "compile-error"; diagnostics: CompileDiagnostic[]; error: string }
+  | { kind: "internal"; error: string }
+  | {
+      kind: "ran";
+      status: ProgramRun["status"];
+      /** 標準出力（function は結果の行を除いた、コードが出力したもの） */
+      stdout: string;
+      /** function の戻り値（表示用の文字列）。例外や時間切れで得られなければ null */
+      value: string | null;
+      /** 例外・時間切れなどの説明 */
+      error: string;
+      ms: number | null;
+      truncated: boolean;
+    };
+
+export function customRunResult(p: AutoProblem, result: ExecutionResult): CustomRunResult {
+  if (result.phase === "internal") return { kind: "internal", error: result.error };
+  if (result.phase === "compile") return { kind: "compile-error", diagnostics: result.diagnostics, error: result.error ?? "" };
+  const run = result.runs[0];
+  if (!run) return { kind: "internal", error: "結果がありません" };
+  if (p.grading.type === "io") {
+    return { kind: "ran", status: run.status, stdout: run.stdout, value: null, error: run.error, ms: run.runMs, truncated: run.truncated };
+  }
+  const out = parseHarnessOutput(run.stdout).get(0);
+  const stdout = run.stdout
+    .split("\n")
+    .filter((l) => !l.startsWith(RESULT_MARK))
+    .join("\n");
+  if (out !== undefined && out.startsWith("!")) {
+    return { kind: "ran", status: "exception", stdout, value: null, error: `例外: ${out.slice(1)}`, ms: run.runMs, truncated: run.truncated };
+  }
+  return { kind: "ran", status: run.status, stdout, value: out ?? null, error: run.error, ms: run.runMs, truncated: run.truncated };
 }

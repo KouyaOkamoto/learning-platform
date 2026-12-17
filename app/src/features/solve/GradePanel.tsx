@@ -1,7 +1,17 @@
 // 自動採点の欄。言語の実行環境でテストケースを実行し、結果を出す。
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CompileDiagnostic, Runtime, RuntimeStatus } from "../../languages";
-import { buildRequest, grade, type AutoProblem, type GradeResult, type TestOutcome } from "./grading";
+import {
+  buildCustomRequest,
+  buildRequest,
+  customInputExample,
+  customRunResult,
+  grade,
+  type AutoProblem,
+  type CustomRunResult,
+  type GradeResult,
+  type TestOutcome,
+} from "./grading";
 import type { FileMap } from "./workspace";
 
 const IDLE: RuntimeStatus = { state: "idle", message: "" };
@@ -37,9 +47,13 @@ export function GradePanel({
   onGraded: (result: GradeResult) => void;
 }) {
   const status = useRuntimeStatus(runtime);
-  const [running, setRunning] = useState(false);
+  // 採点と「自分の入力で試す」は同じ実行環境を使うので、同時には1つだけ動かす
+  const [running, setRunning] = useState<"grade" | "custom" | null>(null);
   const [result, setResult] = useState<GradeResult | null>(null);
+  const [custom, setCustom] = useState<CustomRunResult | null>(null);
+  const [customInput, setCustomInput] = useState(() => customInputExample(problem));
   const [failure, setFailure] = useState<string | null>(null);
+  const isIo = problem.grading.type === "io";
 
   // 問題を開いたら読み込みを始めておく（初回は時間がかかるため）
   useEffect(() => {
@@ -48,16 +62,35 @@ export function GradePanel({
 
   async function run() {
     if (!runtime || running) return;
-    setRunning(true);
+    setRunning("grade");
     setFailure(null);
     try {
       const r = grade(problem, files, await runtime.execute(buildRequest(problem, files)));
       setResult(r);
+      setCustom(null);
       onGraded(r);
     } catch (err) {
-      setFailure((err as Error).message);
+      setFailure(`採点できませんでした: ${(err as Error).message}`);
     } finally {
-      setRunning(false);
+      setRunning(null);
+    }
+  }
+
+  async function runCustom() {
+    if (!runtime || running) return;
+    if (!isIo && !customInput.trim()) {
+      setFailure("呼び出しの式を入力してください");
+      return;
+    }
+    setRunning("custom");
+    setFailure(null);
+    try {
+      setCustom(customRunResult(problem, await runtime.execute(buildCustomRequest(problem, files, customInput))));
+      setResult(null);
+    } catch (err) {
+      setFailure(`実行できませんでした: ${(err as Error).message}`);
+    } finally {
+      setRunning(null);
     }
   }
 
@@ -73,19 +106,46 @@ export function GradePanel({
     <section className="grade-panel" aria-label="採点">
       <div className="row spread wrap">
         <span className="small muted" aria-live="polite">
-          {running ? "採点中…（実行中は画面が止まることがあります）" : runtimeLabel(status)}
+          {running ? `${running === "grade" ? "採点" : "実行"}中…（実行中は画面が止まることがあります）` : runtimeLabel(status)}
         </span>
-        <button type="button" onClick={run} disabled={running || status.state === "error"} aria-keyshortcuts="Control+Enter">
-          {running ? "採点中…" : "採点する"}
+        <button type="button" onClick={run} disabled={!!running || status.state === "error"}>
+          {running === "grade" ? "採点中…" : "採点する"}
         </button>
       </div>
+      <details className="custom-run">
+        <summary className="small">自分の入力で試す</summary>
+        <div className="custom-run-body">
+          <label className="stack-tight small">
+            <span className="muted">
+              {isIo ? "標準入力（ここに書いた内容を main に渡します）" : "呼び出しの式（戻り値を表示します。採点のテストと同じ形で書きます）"}
+            </span>
+            <textarea
+              className="mono"
+              value={customInput}
+              onChange={(e) => setCustomInput(e.target.value)}
+              rows={isIo ? 4 : 2}
+              spellCheck={false}
+              maxLength={100000}
+            />
+          </label>
+          <div className="row row-end">
+            <button type="button" className="secondary small" onClick={() => setCustomInput(customInputExample(problem))} disabled={!!running}>
+              例に戻す
+            </button>
+            <button type="button" className="secondary small" onClick={runCustom} disabled={!!running || status.state === "error"}>
+              {running === "custom" ? "実行中…" : "実行"}
+            </button>
+          </div>
+        </div>
+      </details>
       {status.state === "error" && (
         <p className="notice error small">
           Java の実行環境を読み込めませんでした: {status.message}。ページを読み込み直してください。
         </p>
       )}
-      {failure && <p className="notice error small">採点できませんでした: {failure}</p>}
+      {failure && <p className="notice error small">{failure}</p>}
       {result && !running && <GradeResultView result={result} />}
+      {custom && !running && <CustomRunView result={custom} isIo={isIo} />}
     </section>
   );
 }
@@ -138,6 +198,48 @@ function GradeResultView({ result }: { result: GradeResult }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+const STATUS_LABEL: Record<"timeout" | "exception" | "error", string> = { timeout: "時間切れ", exception: "例外", error: "実行できません" };
+
+function CustomRunView({ result, isIo }: { result: CustomRunResult; isIo: boolean }) {
+  if (result.kind === "internal") {
+    return <pre className="notice error small grade-pre">{`実行環境の内部エラー:\n${result.error}`}</pre>;
+  }
+  if (result.kind === "compile-error") {
+    return (
+      <div className="grade-result">
+        <p className="grade-summary fail">コンパイルエラー</p>
+        <Diagnostics items={result.diagnostics.filter((d) => d.kind === "ERROR")} />
+        {result.error && <pre className="grade-pre small">{result.error}</pre>}
+      </div>
+    );
+  }
+  const ok = result.status === "ok";
+  return (
+    <div className="grade-result small">
+      <p className="row wrap">
+        <strong>自分の入力での実行結果</strong>
+        {!ok && <span className="test-reason">{STATUS_LABEL[result.status as keyof typeof STATUS_LABEL]}</span>}
+        {result.ms !== null && <span className="muted">{result.ms} ms</span>}
+        <span className="muted">（採点ではありません）</span>
+      </p>
+      {!isIo && result.value !== null && (
+        <>
+          <div className="muted">戻り値</div>
+          <pre className="grade-pre">{result.value}</pre>
+        </>
+      )}
+      {(isIo || result.stdout.trim() !== "") && (
+        <>
+          <div className="muted">標準出力</div>
+          <pre className="grade-pre">{result.stdout === "" ? "（出力なし）" : result.stdout}</pre>
+        </>
+      )}
+      {result.truncated && <p className="notice small">出力が多すぎるため、途中で切り捨てました</p>}
+      {result.error && <pre className="grade-pre error-text">{result.error}</pre>}
     </div>
   );
 }

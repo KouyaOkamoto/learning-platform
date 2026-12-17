@@ -1073,6 +1073,22 @@ pre.request-text {
 .grade-panel p {
   margin: 0;
 }
+.custom-run summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+.custom-run-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.custom-run textarea {
+  width: 100%;
+  font-size: 0.85rem;
+  resize: vertical;
+}
 .grade-result {
   display: flex;
   flex-direction: column;
