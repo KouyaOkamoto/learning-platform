@@ -1,7 +1,8 @@
-// Web Worker で動く実行環境（Python・JavaScript）との橋渡し。
+// Web Worker で動く実行環境（Python・JavaScript・C）との橋渡し。
 // Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（public/runtime/<言語>/index.html。言語の実行環境に
 // 要るものだけを許す CSP を持つ）の中で作る。道場の画面の CSP は変えない。
-// Worker は「構文の確認（check）」と「1回の実行（run）」だけを受け持ち、時間はこちらで計る。
+// Worker は「構文の確認・コンパイル（check）」と「1回の実行（run）」だけを受け持ち、時間はこちらで計る。
+// check は診断の配列か、{ diagnostics, artifact }（コンパイルしたプログラム）を返す。artifact は run に渡す。
 // 制限時間を過ぎたら Worker を止めて（terminate）作り直す。無限ループでも画面は止まらない。
 import type { CompileDiagnostic, ExecutionRequest, ExecutionResult, ProgramRun, Runtime, RuntimeStatus } from "./runtime";
 
@@ -10,6 +11,7 @@ const MAX_TIMEOUTS = 3;
 /** Worker とのやりとりにかかる時間の分だけ、制限時間に足す猶予 */
 const GRACE_MS = 300;
 
+type CheckResult = CompileDiagnostic[] | { diagnostics: CompileDiagnostic[]; artifact?: Uint8Array | null };
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 const TIMEOUT = Symbol("timeout");
 
@@ -72,10 +74,10 @@ export class WorkerRuntime implements Runtime {
   }
 
   /** Worker を作り、読み込みが終わるまで待つ。quiet: 作り直しを画面に出さない（recycle のとき） */
-  #spawn(quiet = false): Promise<void> {
+  #spawn(quiet = false, respawn = false): Promise<void> {
     if (this.#ready) return this.#ready;
     if (!quiet) this.#set({ state: "loading", message: `${this.label} の実行環境を準備中…` });
-    this.#ready = this.#frameWindow().then((win) => this.#startWorker(win));
+    this.#ready = this.#frameWindow().then((win) => this.#startWorker(win, respawn));
     this.#ready.catch((err: Error) => {
       this.#kill();
       this.#set({ state: "error", message: err.message });
@@ -83,7 +85,8 @@ export class WorkerRuntime implements Runtime {
     return this.#ready;
   }
 
-  #startWorker(win: Window): Promise<void> {
+  /** respawn: 時間切れのあとの作り直し（コンパイラなど、実行に要らない重いものは読み込まなくてよい） */
+  #startWorker(win: Window, respawn: boolean): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const WorkerInFrame = (win as unknown as { Worker: typeof Worker }).Worker;
       const worker = new WorkerInFrame(new URL(this.workerUrl, document.baseURI).href, { type: "module" });
@@ -106,7 +109,7 @@ export class WorkerRuntime implements Runtime {
         e.preventDefault();
         reject(new Error(e.message || `${this.label} の実行環境を開けませんでした`));
       };
-      worker.postMessage({ type: "start" });
+      worker.postMessage({ type: "start", respawn });
     });
   }
 
@@ -154,8 +157,11 @@ export class WorkerRuntime implements Runtime {
     const started = performance.now();
     try {
       await this.#spawn();
-      const diagnostics = (await this.#call<CompileDiagnostic[]>({ type: "check", files: req.files })) as CompileDiagnostic[];
+      const checked = (await this.#call<CheckResult>({ type: "check", files: req.files })) as CheckResult;
+      const diagnostics = Array.isArray(checked) ? checked : checked.diagnostics;
+      const artifact = Array.isArray(checked) ? undefined : (checked.artifact ?? undefined);
       if (diagnostics.some((d) => d.kind === "ERROR")) return { phase: "compile", ok: false, diagnostics };
+      let respawned = false;
 
       const runs: ProgramRun[] = [];
       let timeouts = 0;
@@ -164,10 +170,11 @@ export class WorkerRuntime implements Runtime {
           runs.push({ status: "error", error: "時間切れが続いたため、実行していません", stdout: "", truncated: false, runMs: 0 });
           continue;
         }
-        await this.#spawn(this.options.recycle);
-        const r = await this.#call<ProgramRun>({ type: "run", files: req.files, entry: req.entry, input }, req.limitMs + GRACE_MS);
+        await this.#spawn(this.options.recycle, respawned);
+        const r = await this.#call<ProgramRun>({ type: "run", files: req.files, entry: req.entry, input, artifact }, req.limitMs + GRACE_MS);
         if (r === TIMEOUT) {
           timeouts++;
+          respawned = true;
           this.#kill();
           this.#set({ state: "loading", message: `${this.label} の実行環境を作り直しています…` });
           runs.push({ status: "timeout", error: `${req.limitMs} ms 以内に終わりませんでした`, stdout: "", truncated: false, runMs: req.limitMs });

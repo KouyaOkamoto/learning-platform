@@ -293,9 +293,13 @@ function Diagnostics({ items }: { items: CompileDiagnostic[] }) {
     <ul className="diagnostics small">
       {items.map((d, i) => (
         <li key={i}>
-          <span className="mono">
-            {d.file}:{d.line}:{d.col}
-          </span>{" "}
+          {d.file && (
+            <>
+              <span className="mono">
+                {d.file}:{d.line}:{d.col}
+              </span>{" "}
+            </>
+          )}
           {d.message}
         </li>
       ))}

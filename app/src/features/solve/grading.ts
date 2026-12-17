@@ -54,8 +54,9 @@ export function gradingFiles(p: Problem, files: FileMap): Array<{ name: string; 
   return p.files.map((f) => ({ name: f.name, code: f.readOnly ? f.code : (files[f.name] ?? "") }));
 }
 
-function entryName(fileName: string): string {
-  return fileName.replace(/\.[^.]+$/, "");
+/** 実行の入口の名前（拡張子なし）。null（すべてのファイルをまとめてビルドする言語）なら空。 */
+function entryName(fileName: string | null): string {
+  return fileName === null ? "" : fileName.replace(/\.[^.]+$/, "");
 }
 
 /** 実行の依頼を作る。 */
@@ -64,7 +65,7 @@ export function buildRequest(p: AutoProblem, files: FileMap): ExecutionRequest {
   const limit = p.grading.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
   if (p.grading.type === "io") {
     const entry = IO_ENTRY_FILES[p.language];
-    if (!entry) throw new Error(`${p.language} の入出力の採点にはまだ対応していません`);
+    if (entry === undefined) throw new Error(`${p.language} の入出力の採点にはまだ対応していません`);
     return { files: all, entry: entryName(entry), inputs: p.grading.testCases.map((t) => t.input), limitMs: limit };
   }
   const harness = buildFunctionHarness(p.language, all, p.grading.testCases);
@@ -155,7 +156,7 @@ export function buildCustomRequest(p: AutoProblem, files: FileMap, input: string
   const limitMs = p.grading.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
   if (p.grading.type === "io") {
     const entry = IO_ENTRY_FILES[p.language];
-    if (!entry) throw new Error(`${p.language} の入出力の実行にはまだ対応していません`);
+    if (entry === undefined) throw new Error(`${p.language} の入出力の実行にはまだ対応していません`);
     return { files: all, entry: entryName(entry), inputs: [input], limitMs };
   }
   const harness = buildFunctionHarness(p.language, all, [{ call: input }]);
