@@ -4,6 +4,8 @@ import { cpp } from "@codemirror/lang-cpp";
 import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
+import { StreamLanguage } from "@codemirror/language";
+import { csharp } from "@codemirror/legacy-modes/mode/clike";
 import type { Language } from "../shared/validation";
 
 const EDITOR_LANGUAGES: Partial<Record<Language, () => Extension>> = {
@@ -12,6 +14,7 @@ const EDITOR_LANGUAGES: Partial<Record<Language, () => Extension>> = {
   javascript: () => javascript(),
   c: () => cpp(),
   cpp: () => cpp(),
+  csharp: () => StreamLanguage.define(csharp),
 };
 
 /** 言語のハイライト設定。未対応の言語はハイライトなし。 */

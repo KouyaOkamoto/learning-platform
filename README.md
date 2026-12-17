@@ -22,6 +22,7 @@ npm install
 npm run dev      # 開発サーバー
 npm run build    # app/dist に静的サイトを出力する
 npm run build:demo -w @learning-platform/app  # GitHub に接続せず記入例を表示するデモを app/dist-demo に出力する
+npm run build:csharp -w @learning-platform/app  # C# 道場の実行環境をビルドする（.NET SDK 10 が要る。しないと C# は実行できない）
 ```
 
 ## 検証

@@ -1,1 +1,5 @@
 node_modules/
+# C# の実行環境のビルド（npm run build:csharp -w app）
+app/runtimes/csharp/bin/
+app/runtimes/csharp/obj/
+app/public/runtime/csharp/_framework/

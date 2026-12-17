@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "csharp-sum-of-evens",
+  "language": "csharp",
+  "title": "偶数の合計を求める",
+  "difficulty": 1,
+  "tags": [
+    "LINQ",
+    "配列"
+  ],
+  "estimatedMinutes": 10,
+  "statement": "N 個の整数を読み、そのうち偶数の合計を出力してください。\n\n## 入力\n\n1行目に N、2行目に N 個の整数が空白区切りで並ぶ。\n\n## 出力\n\n偶数の合計を1行で出力してください。偶数がなければ 0 を出力してください。\n\n## 制約\n\n- 1 ≤ N ≤ 1000\n- 各整数は -1000 以上 1000 以下\n\n## 例\n\n入力:\n\n```\n5\n1 2 3 4 5\n```\n\n出力:\n\n```\n6\n```\n",
+  "files": [
+    {
+      "name": "Program.cs",
+      "code": "class Program\n{\n    static void Main()\n    {\n        int n = int.Parse(Console.ReadLine());\n        // ここに書く\n    }\n}\n"
+    }
+  ],
+  "grading": {
+    "type": "io",
+    "testCases": [
+      {
+        "name": "例1",
+        "input": "5\n1 2 3 4 5\n",
+        "expectedOutput": "6\n"
+      },
+      {
+        "name": "偶数なし",
+        "input": "3\n1 3 5\n",
+        "expectedOutput": "0\n",
+        "hidden": true
+      },
+      {
+        "name": "負の数",
+        "input": "4\n-2 -3 4 0\n",
+        "expectedOutput": "2\n",
+        "hidden": true
+      }
+    ]
+  },
+  "hints": [
+    "Split で分けて int.Parse で数にします。",
+    "LINQ の Where で偶数だけを選び、Sum で合計します。"
+  ],
+  "solution": {
+    "files": [
+      {
+        "name": "Program.cs",
+        "code": "class Program\n{\n    static void Main()\n    {\n        int n = int.Parse(Console.ReadLine());\n        var numbers = Console.ReadLine().Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse);\n        Console.WriteLine(numbers.Where(x => x % 2 == 0).Sum());\n    }\n}\n"
+      }
+    ]
+  },
+  "source": {
+    "author": "claude-code",
+    "createdAt": "2026-12-17",
+    "purpose": "LINQ の Where と Sum で集計する",
+    "basedOnReview": null
+  }
+}

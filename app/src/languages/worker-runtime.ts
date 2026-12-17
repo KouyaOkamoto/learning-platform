@@ -1,8 +1,9 @@
-// Web Worker で動く実行環境（Python・JavaScript・C）との橋渡し。
+// Web Worker で動く実行環境（Python・JavaScript・C・C++・C#）との橋渡し。
 // Worker は持ち主のページの CSP を引き継ぐので、見えない iframe（public/runtime/<言語>/index.html。言語の実行環境に
 // 要るものだけを許す CSP を持つ）の中で作る。道場の画面の CSP は変えない。
 // Worker は「構文の確認・コンパイル（check）」と「1回の実行（run）」だけを受け持ち、時間はこちらで計る。
 // check は診断の配列か、{ diagnostics, artifact }（コンパイルしたプログラム）を返す。artifact は run に渡す。
+// run の結果に fatal: true が付いていたら、実行環境ごと止まったので、その Worker は捨てて作り直す。
 // 制限時間を過ぎたら Worker を止めて（terminate）作り直す。無限ループでも画面は止まらない。
 import type { CompileDiagnostic, ExecutionRequest, ExecutionResult, ProgramRun, Runtime, RuntimeStatus } from "./runtime";
 
@@ -11,7 +12,7 @@ const MAX_TIMEOUTS = 3;
 /** Worker とのやりとりにかかる時間の分だけ、制限時間に足す猶予 */
 const GRACE_MS = 300;
 
-type CheckResult = CompileDiagnostic[] | { diagnostics: CompileDiagnostic[]; artifact?: Uint8Array | null };
+type CheckResult = CompileDiagnostic[] | { diagnostics: CompileDiagnostic[]; artifact?: unknown };
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 const TIMEOUT = Symbol("timeout");
 
@@ -92,7 +93,15 @@ export class WorkerRuntime implements Runtime {
       const worker = new WorkerInFrame(new URL(this.workerUrl, document.baseURI).href, { type: "module" });
       this.#worker = worker;
       worker.onmessage = (e: MessageEvent) => {
-        const m = e.data as { type?: string; state?: RuntimeStatus["state"]; message?: string; id?: number; value?: unknown; error?: string };
+        const m = e.data as {
+          type?: string;
+          state?: RuntimeStatus["state"];
+          message?: string;
+          id?: number;
+          value?: unknown;
+          error?: string;
+          fatal?: boolean;
+        };
         if (m?.type === "status" && m.state) {
           this.#set({ state: m.state, message: m.message ?? "" });
           if (m.state === "ready") resolve();
@@ -103,6 +112,10 @@ export class WorkerRuntime implements Runtime {
           this.#pending.delete(m.id);
           if (m.error !== undefined) p.reject(new Error(m.error));
           else p.resolve(m.value);
+          if (m.fatal && this.#worker === worker) {
+            this.#kill();
+            this.#set({ state: "loading", message: `${this.label} の実行環境を作り直しています…` });
+          }
         }
       };
       worker.onerror = (e) => {
@@ -181,9 +194,10 @@ export class WorkerRuntime implements Runtime {
           continue;
         }
         runs.push(r);
+        if (!this.#worker) respawned = true; // 実行環境ごと止まって（fatal）捨てた
         if (this.options.recycle) this.#kill();
       }
-      // 時間切れで作り直していたら、次に備えて読み込んでおく
+      // 時間切れなどで作り直していたら、次に備えて読み込んでおく
       if (!this.#worker) void this.#spawn(this.options.recycle).catch(() => {});
       return { phase: "run", ok: true, diagnostics, runs, totalMs: Math.round(performance.now() - started) };
     } catch (err) {
