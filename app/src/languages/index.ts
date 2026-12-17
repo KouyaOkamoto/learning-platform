@@ -21,3 +21,5 @@ export function getLanguage(id: string | undefined): LanguageConfig | undefined 
 }
 
 export { editorLanguage } from "./editor";
+export type { CompileDiagnostic, ExecutionRequest, ExecutionResult, ProgramRun, Runtime, RuntimeState, RuntimeStatus } from "./runtime";
+export { runtimeFor } from "./runtimes";

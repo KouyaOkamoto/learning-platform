@@ -127,7 +127,7 @@
 - **合計の問数**（`count` の合計）を `suggestedProblemTarget.total` に合わせる（`min`〜`max` の範囲）。
 - **弱みを優先する。** 弱みの練習を半分以上にし、易しい問題から段階的に積み上げる。強みの分野は少し難しくして伸ばす。
 - **1件を1つの学習目的にする。** `purpose` には「何ができるようになるか」を書く。`title` は問題作成AIが具体化するので、方向がわかれば十分。
-- **`gradingType`** は、戻り値で確かめられるなら `function`（Java・Python・JavaScript のみ）、標準入出力のプログラムなら `io`、設計・リファクタリング・説明など正解が1つに決まらないなら `self`。
+- **`gradingType`** は、戻り値で確かめられるなら `function`（Java・Python・JavaScript のみ）、標準入出力のプログラムなら `io`。リファクタリングも、テストと書き方の決まり（「for を使わない」など）で確かめられるので `function` か `io` にする。設計・説明など正解が1つに決まらないものだけ `self`。
 - `language`・`difficulty`（1〜5）・`tags` は、問題リポジトリの問題と同じ意味で使う。`estimatedMinutes` は任意。
 - 前の週の総評で `customized` が選ばれていたら、`decision.note` の希望を提案より優先する。
 
@@ -301,7 +301,7 @@ node .dojo/tools/progress.mjs check --base HEAD
         "difficulty": 3,
         "tags": ["Stream API", "リファクタリング"],
         "purpose": "副作用のある集計を見つけて、副作用のない書き方に直す手順を身につける",
-        "gradingType": "self",
+        "gradingType": "function",
         "estimatedMinutes": 25,
         "count": 3
       },

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/checks.js",
     "./harness": "./src/harness.js",
+    "./rules": "./src/rules.js",
     "./stats": "./src/stats.js",
     "./node": "./src/node.js",
     "./schemas/*": "./schemas/*"
@@ -15,7 +16,7 @@
     "dojo-validate": "./bin/validate.mjs"
   },
   "scripts": {
-    "test": "node test/run-examples.mjs && node test/harness.test.mjs && node test/stats.test.mjs",
+    "test": "node test/run-examples.mjs && node test/harness.test.mjs && node test/rules.test.mjs && node test/stats.test.mjs",
     "validate": "node bin/validate.mjs"
   },
   "dependencies": {

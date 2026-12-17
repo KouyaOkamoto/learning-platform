@@ -1043,3 +1043,95 @@ pre.request-text {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* 採点 */
+.grade-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 45%;
+  min-height: 0;
+  overflow-y: auto;
+  flex: none;
+}
+.grade-panel p {
+  margin: 0;
+}
+.grade-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.grade-summary {
+  font-weight: 700;
+}
+.grade-summary.ok {
+  color: var(--ok);
+}
+.grade-summary.fail {
+  color: var(--error);
+}
+.test-list,
+.rule-list,
+.diagnostics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.test-row.ok > .row > span:first-child,
+.rule-list .ok > span:first-child {
+  color: var(--ok);
+}
+.test-row.fail > .row > span:first-child,
+.rule-list .fail > span:first-child,
+.test-reason {
+  color: var(--error);
+}
+.rule-list .fail {
+  font-weight: 600;
+}
+.test-detail {
+  margin: 0.2rem 0 0.3rem 1.2rem;
+}
+.grade-pre {
+  margin: 0.1rem 0 0.3rem;
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+.error-text {
+  color: var(--error);
+}
+.diagnostics li {
+  border-left: 3px solid var(--error);
+  padding-left: 0.5rem;
+}
+.choice.disabled {
+  opacity: 0.6;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* Java の実行環境（見えない iframe） */
+.runtime-frame {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  left: -10px;
+  top: -10px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
