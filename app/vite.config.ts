@@ -43,6 +43,8 @@ export default defineConfig({
   base: "./", // どの URL の下に置いても動くように相対パスで出力する
   plugins: [react(), contentSecurityPolicy()],
   build: { target: "es2022" },
+  // JavaScript の実行環境の Worker はモジュールの Worker として開く（languages/worker-runtime.ts）
+  worker: { format: "es" },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

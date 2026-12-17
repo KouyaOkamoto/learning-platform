@@ -10,7 +10,7 @@ export interface LanguageConfig {
 export const LANGUAGES: LanguageConfig[] = [
   { id: "java", name: "Java", available: true },
   { id: "python", name: "Python", available: true },
-  { id: "javascript", name: "JavaScript", available: false },
+  { id: "javascript", name: "JavaScript", available: true },
   { id: "c", name: "C", available: false },
   { id: "cpp", name: "C++", available: false },
   { id: "csharp", name: "C#", available: false },
