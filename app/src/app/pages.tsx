@@ -9,7 +9,11 @@ import {
   type CatalogItem,
 } from "../features/problem-sources";
 import { ProblemList } from "../features/problems";
-import { ProgressSettings, TodaySummary } from "../features/progress";
+import { Dashboard } from "../features/dashboard";
+import { DataTransfer } from "../features/data-transfer";
+import { useHistory } from "../features/history";
+import { ProgressSettings } from "../features/progress";
+import { ReviewDetail, ReviewList } from "../features/reviews";
 import { TokenSettings } from "../features/settings";
 import { ProblemView } from "../features/solve";
 import type { Language } from "../shared/validation";
@@ -17,19 +21,61 @@ import type { Language } from "../shared/validation";
 export function HomePage() {
   return (
     <div className="stack">
-      <section className="card">
-        <h1>統合学習プラットフォーム</h1>
-        <p className="muted">
-          問題はあなたの GitHub リポジトリから取り込み、解答の記録は進捗管理リポジトリにプッシュします。まず <Link to="/settings">設定</Link>{" "}
-          でリポジトリを登録してください。
-        </p>
-      </section>
-      <TodaySummary />
-      <section className="dojo-grid">
+      <h1>統合学習プラットフォーム</h1>
+      <FirstSteps />
+      <section className="dojo-grid" aria-label="道場">
         {LANGUAGES.map((l) => (
           <DojoCard key={l.id} language={l.id} name={l.name} available={l.available} />
         ))}
       </section>
+      <Dashboard />
+    </div>
+  );
+}
+
+/** まだ何も登録していないときだけ、始め方を出す。 */
+function FirstSteps() {
+  const { repos } = useProblemSources();
+  const { source } = useHistory();
+  if (repos.length > 0 && source.kind !== "local") return null;
+  return (
+    <section className="card">
+      <p className="muted">
+        問題はあなたの GitHub リポジトリから取り込み、解答の記録は進捗管理リポジトリにプッシュします。まず <Link to="/settings">設定</Link>{" "}
+        で問題リポジトリと進捗管理リポジトリを登録してください。
+      </p>
+    </section>
+  );
+}
+
+export function ReviewsPage() {
+  return (
+    <div className="stack">
+      <h1>週次総評</h1>
+      <ReviewList />
+    </div>
+  );
+}
+
+export function ReviewPage() {
+  const { week } = useParams();
+  const { reviews, ready } = useHistory();
+  const review = reviews.find((r) => r.week === week);
+  if (!ready) return <p className="muted">読み込み中…</p>;
+  if (!review) {
+    return (
+      <div className="card empty">
+        <p>{week} の週次総評は見つかりませんでした。</p>
+        <Link to="/reviews">総評の一覧へ</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="stack">
+      <Link to="/reviews" className="small">
+        ← 総評の一覧
+      </Link>
+      <ReviewDetail review={review} />
     </div>
   );
 }
@@ -132,6 +178,7 @@ export function SettingsPage() {
       <RepositoryManager />
       <ProgressSettings />
       <TokenSettings />
+      <DataTransfer />
     </div>
   );
 }

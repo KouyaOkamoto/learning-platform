@@ -25,8 +25,8 @@ export function createMemoryStore<T>(): KeyValueStore<T> {
 }
 
 const DB_NAME = "useclaude-dojo";
-const DB_VERSION = 1;
-const STORES = ["problem-cache"] as const;
+const DB_VERSION = 2;
+const STORES = ["problem-cache", "history"] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;

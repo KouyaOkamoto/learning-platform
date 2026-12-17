@@ -16,6 +16,7 @@ export function Layout() {
               {l.name}道場
             </NavLink>
           ))}
+          <NavLink to="/reviews">総評</NavLink>
           <NavLink to="/settings">設定</NavLink>
         </nav>
       </header>
