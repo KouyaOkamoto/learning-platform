@@ -99,7 +99,9 @@ function run(args) {
   check("week defaults to the previous ISO week", lastWeek.week === "2026-W50");
 
   const day = JSON.parse(run(["day", "2026-12-12", "--repo", progressFixture]).stdout);
-  check("day summary counts entries and goal", day.exists && day.solved === 4 && day.dailyGoal === 3 && day.goalMet === true);
+  check("day summary counts entries and goal", day.exists && day.solved === 4 && day.dailyGoal === 3 && day.goalCount === 0 && day.goalMet === false);
+  const first = JSON.parse(run(["day", "2026-12-09", "--repo", progressFixture]).stdout);
+  check("day summary counts first attempts toward the goal", first.solved === 3 && first.goalCount === 3 && first.goalMet === true);
   check("day summary counts the streak", day.streak === 2);
   const missing = JSON.parse(run(["day", "2026-12-10", "--repo", progressFixture]).stdout);
   check("day without a file takes the goal and timezone from the day before", !missing.exists && missing.dailyGoal === 3 && missing.timezone === "Asia/Tokyo" && missing.goalMet === false);

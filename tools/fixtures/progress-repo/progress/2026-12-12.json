@@ -125,7 +125,7 @@
   "dailyCheck": {
     "checkedAt": "2026-12-12T23:30:00+09:00",
     "checkedBy": "claude-code",
-    "goalMet": true,
-    "comment": "4問で目標達成。リファクタリングの問題を3回目で解き切りました。"
+    "goalMet": false,
+    "comment": "今日は4問とも復習でした。リファクタリングの問題を3回目で解き切りました。明日は新しい問題にも進みましょう。"
   }
 }

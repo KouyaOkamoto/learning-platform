@@ -88,6 +88,14 @@ export function suggestedProblemCount(review) {
   return review.nextWeek.suggestedProblems.reduce((n, p) => n + (p.count ?? 1), 0);
 }
 
+/**
+ * その日の目標に数える問題数。初めての挑戦（attempts が 1）の記録だけを、問題ごとに1つと数える。
+ * 同じ問題の解き直し（再挑戦）は復習なので数えない。週ごとの集計や累計には数える。
+ */
+export function goalCount(entries) {
+  return new Set(entries.filter((e) => e.attempts === 1).map((e) => `${e.problem.repository}|${e.problem.id}`)).size;
+}
+
 /** 1回の解答の記録を見分けるキー。道場のプッシュでも同じキーで重複を除く。 */
 export function entryKey(e) {
   return `${e.problem.repository}|${e.problem.id}|${e.finishedAt}`;

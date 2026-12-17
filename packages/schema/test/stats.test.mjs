@@ -1,6 +1,6 @@
 // 集計の規則を確かめる。
 import assert from "node:assert/strict";
-import { computeWeekStats, diffWeekStats, isoWeekOf, suggestedProblemCount, weekDates } from "../src/stats.js";
+import { computeWeekStats, diffWeekStats, goalCount, isoWeekOf, suggestedProblemCount, weekDates } from "../src/stats.js";
 
 // ISO 週: 年をまたぐ週、53週ある年
 assert.equal(isoWeekOf("2026-12-16"), "2026-W51");
@@ -39,3 +39,11 @@ assert.deepEqual(diffWeekStats({ ...stats, byLanguage: { java: 3 }, averageUnder
 ]);
 assert.equal(suggestedProblemCount({ nextWeek: { suggestedProblems: [{ count: 3 }, {}] } }), 4);
 console.log("stats tests passed");
+
+// 目標に数えるのは初めての挑戦だけ。同じ問題は1つと数え、解き直しは数えない
+const g = (id, attempts, repository = "a/b") => ({ problem: { repository, id }, attempts });
+assert.equal(goalCount([]), 0);
+assert.equal(goalCount([g("x", 1), g("x", 2), g("x", 3)]), 1);
+assert.equal(goalCount([g("x", 1), g("y", 1), g("x", 1, "c/d")]), 3);
+assert.equal(goalCount([g("x", 2), g("y", 4)]), 0);
+assert.equal(goalCount([g("x", 1), g("x", 1)]), 1);

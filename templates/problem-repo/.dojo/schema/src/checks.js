@@ -2,6 +2,7 @@
 // fs も Ajv も使わない純粋な関数だけを置き、ブラウザと Node の両方から使う。
 
 import { compileRule } from "./rules.js";
+import { goalCount } from "./stats.js";
 
 export const KINDS = ["problem", "manifest", "progress", "review"];
 
@@ -170,9 +171,9 @@ const SEMANTIC_CHECKS = {
       }
     });
     if (pr.dailyCheck) {
-      const solved = pr.entries.length;
-      if (pr.dailyCheck.goalMet !== solved >= pr.dailyGoal) {
-        errors.push(`/dailyCheck/goalMet is ${pr.dailyCheck.goalMet} but ${solved}/${pr.dailyGoal} entries recorded`);
+      const counted = goalCount(pr.entries);
+      if (pr.dailyCheck.goalMet !== counted >= pr.dailyGoal) {
+        errors.push(`/dailyCheck/goalMet is ${pr.dailyCheck.goalMet} but ${counted}/${pr.dailyGoal} first attempts recorded`);
       }
     }
     return errors;

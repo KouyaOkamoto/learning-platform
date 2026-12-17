@@ -19,3 +19,4 @@ export declare function computeWeekStats(days: Array<{ date: string; entries: En
 export declare function diffWeekStats(actual: WeekStats, expected: WeekStats): string[];
 export declare function suggestedProblemCount(review: { nextWeek: { suggestedProblems: Array<{ count?: number }> } }): number;
 export declare function entryKey(e: { problem: { repository: string; id: string }; finishedAt: string }): string;
+export declare function goalCount(entries: Array<{ problem: { repository: string; id: string }; attempts: number }>): number;

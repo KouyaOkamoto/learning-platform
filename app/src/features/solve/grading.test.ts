@@ -5,7 +5,7 @@ import { RESULT_MARK } from "@learning-platform/schema/harness";
 import type { ExecutionResult, ProgramRun } from "../../languages";
 import type { Problem } from "../../shared/validation";
 import { buildRequest, DEFAULT_TIME_LIMIT_MS, grade, isAutoGraded, type AutoProblem } from "./grading";
-import { isUnlocked, markCleared, markGaveUp } from "./unlock";
+import { isFrozen, isUnlocked, markCleared, markGaveUp, startRetry } from "./unlock";
 
 const fixture = (id: string) =>
   JSON.parse(readFileSync(join(__dirname, `../../../../tools/fixtures/problem-repo/problems/java/${id}.json`), "utf8")) as Problem;
@@ -115,5 +115,22 @@ describe("unlock", () => {
   it("最初に達成した日時は残し、挑戦の回数は最新にする", () => {
     const later = new Date("2026-12-18T00:00:00Z");
     expect(markCleared(markCleared({}, 1, now), 3, later)).toEqual({ clearedAt: now.toISOString(), clearedAttempt: 3 });
+  });
+});
+
+describe("記録した後の凍結", () => {
+  it("記録が無ければ凍結しない", () => {
+    expect(isFrozen({}, 0)).toBe(false);
+  });
+  it("記録すると凍結し、再挑戦で次の挑戦が始まる", () => {
+    expect(isFrozen({}, 1)).toBe(true);
+    const s = startRetry({}, 1);
+    expect(s.retryAttempt).toBe(2);
+    expect(isFrozen(s, 1)).toBe(false);
+    // 再挑戦の挑戦を記録すると、また凍結する
+    expect(isFrozen(s, 2)).toBe(true);
+  });
+  it("ほかの端末で記録が増えたら凍結する", () => {
+    expect(isFrozen(startRetry({}, 1), 3)).toBe(true);
   });
 });

@@ -25,7 +25,7 @@ JSON Schema だけでは書けない次の点は `src/checks.js` で検証する
 
 - **problem**: 置き場所 `problems/<language>/<id>.json` と中身の `language`・`id` が一致する。テストケース名が重複しない。ファイル名が重複せず、拡張子が言語に合う。書き換えられるファイルが1つ以上あり、模範解答のファイルがそれと過不足なく一致する。`io` では入口のファイル（Java は `Main.java`、Python は `main.py`、JavaScript は `main.js`）がある。`function` は Java・Python・JavaScript だけ。
 - **manifest**: `path` が `problems/<language>/<id>.json` に一致する。`id` が重複しない。`--repo` 検証では、manifest と問題ファイルが1対1に対応し、写したタイトル・難易度・タグが一致することも確かめる。
-- **progress**: ファイル名と `date` が一致する。`startedAt` が `finishedAt` より後でない。問題リポジトリの問題には `commit` があり、`@standard`／`@local` の問題には `commit` がない。`dailyCheck.goalMet` が記録の件数と目標から計算した値と一致する。
+- **progress**: ファイル名と `date` が一致する。`startedAt` が `finishedAt` より後でない。問題リポジトリの問題には `commit` があり、`@standard`／`@local` の問題には `commit` がない。`dailyCheck.goalMet` が「目標に数える問題数」と目標から計算した値と一致する。目標に数えるのは初めての挑戦（`attempts` が 1）の記録だけで、同じ問題は1つと数える（`stats.js` の `goalCount`）。解き直しは復習として記録には残るが、目標には数えない。
 - **review**: ファイル名と `week` が一致する。`week` が実在する ISO 週で、`period` がその月曜〜日曜になっている。言語別の合計が `totalSolved` と一致する。根拠の日付が対象週に入っている。
 
 自動採点（`io`）の出力比較は `normalizeOutput` で行う。改行コードを LF にそろえ、各行末の空白と末尾の空行を無視し、それ以外は完全一致で比べる。道場の採点と問題リポジトリの解答チェックで同じ関数を使う。
@@ -68,7 +68,7 @@ npm test
 
 週次総評の `stats` は `src/stats.js` の `computeWeekStats` で計算する。進捗管理リポジトリの検証（`.dojo/tools/progress.mjs check`）は、総評に書かれた `stats` がこの計算と一致するかを確かめる。統合学習プラットフォームの集計も同じ関数を使う。
 
-- `totalSolved` は記録の件数。解けたかどうかに関係なく、解き直しも1件ずつ数える。
+- `totalSolved` は記録の件数。解けたかどうかに関係なく、解き直しも1件ずつ数える（1日の目標とは数え方が違う）。
 - `activeDays` は記録が1件以上ある日数。
 - `byLanguage`・`byTag` は記録の件数で、0件のものは含めない。1件の記録は、持っているタグをそれぞれ1回ずつ数える。
 - `averageUnderstanding` は理解度の平均を小数第2位までに丸めたもの。記録がなければ `null`。比べるときは ±0.01 まで許す。

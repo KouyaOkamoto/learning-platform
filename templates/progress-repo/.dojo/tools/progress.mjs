@@ -20,6 +20,7 @@ import {
   computeWeekStats,
   diffWeekStats,
   entryKey,
+  goalCount,
   isoWeekOf,
   suggestedProblemCount,
   weekDates,
@@ -137,6 +138,7 @@ function daySummary(date) {
   const base = day ?? latestDay(date);
   const dailyGoal = base?.dailyGoal ?? null;
   const solved = day?.entries.length ?? 0;
+  const counted = goalCount(day?.entries ?? []);
   const recent = [];
   for (let i = 6; i >= 1; i--) {
     const d = addDays(date, -i);
@@ -149,7 +151,8 @@ function daySummary(date) {
     timezone: day?.timezone ?? base?.timezone ?? timezone(),
     dailyGoal,
     solved,
-    goalMet: dailyGoal === null ? null : solved >= dailyGoal,
+    goalCount: counted,
+    goalMet: dailyGoal === null ? null : counted >= dailyGoal,
     dailyCheck: day?.dailyCheck ?? null,
     entries: (day?.entries ?? []).map((e) => entryView(e)),
     previousSixDays: recent,
@@ -191,7 +194,8 @@ function weekSummary(week) {
     days: days.map(({ date, file }) => ({
       date,
       solved: file?.entries.length ?? 0,
-      goalMet: file ? file.entries.length >= file.dailyGoal : false,
+      goalCount: file ? goalCount(file.entries) : 0,
+      goalMet: file ? goalCount(file.entries) >= file.dailyGoal : false,
       dailyCheckComment: file?.dailyCheck?.comment ?? null,
     })),
     entries: present.flatMap((d) => d.entries.map((e) => entryView(e, d.date))),

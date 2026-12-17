@@ -1,5 +1,7 @@
 // ダッシュボードの集計。週次総評の stats と同じ規則（packages/schema の stats.js）を使う。
-import { addDays, computeWeekStats, entryKey, isoWeekOf, weekDates, type WeekStats } from "@learning-platform/schema/stats";
+import { addDays, computeWeekStats, entryKey, goalCount, isoWeekOf, weekDates, type WeekStats } from "@learning-platform/schema/stats";
+
+export { goalCount };
 import type { DailyProgress, ProgressEntry } from "../../shared/validation";
 
 export interface DayView {

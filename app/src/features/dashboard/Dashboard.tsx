@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getLanguage } from "../../languages";
-import { periodStats, ranked, streak, useHistory, weeklyTotals, type Period } from "../history";
+import { goalCount, periodStats, ranked, streak, useHistory, weeklyTotals, type Period } from "../history";
 import { PushStatus, useProgress } from "../progress";
 import { DECISION_LABEL, periodLabel, suggestedTotal } from "../reviews";
 import { useSettings } from "../settings";
@@ -21,7 +21,9 @@ export function Dashboard() {
 
   const todayEntries = history.days[today]?.entries ?? [];
   const goal = history.days[today]?.dailyGoal ?? dailyGoal;
-  const done = todayEntries.length;
+  // 目標に数えるのは初めて挑戦した問題だけ。解き直しは復習として一覧には出すが、数えない
+  const done = goalCount(todayEntries);
+  const reviewed = todayEntries.filter((e) => e.attempts > 1).length;
   const pct = Math.min(100, Math.round((done / goal) * 100));
   const weeks = weeklyTotals(history.days, today, WEEKS);
   const thisWeek = weeks[weeks.length - 1]!;
@@ -42,6 +44,7 @@ export function Dashboard() {
               {done} <span className="kpi-unit">/ {goal} 問</span>
               {done >= goal && <span className="badge ok">目標達成</span>}
             </dd>
+            {reviewed > 0 && <dd className="small muted kpi-note">ほかに復習 {reviewed} 回</dd>}
           </div>
           <div className="kpi">
             <dt className="small muted">連続学習</dt>
@@ -56,7 +59,7 @@ export function Dashboard() {
             </dd>
           </div>
         </dl>
-        <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label="今日の目標に対する記録数">
+        <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label="今日の目標に対する、初めて挑戦した問題の数">
           <div className="meter-bar" style={{ width: `${pct}%` }} />
         </div>
         {todayEntries.length > 0 && (
@@ -64,7 +67,9 @@ export function Dashboard() {
             {todayEntries.map((e, i) => (
               <li key={i}>
                 <span className={`result result-${e.result}`}>{RESULT_LABEL[e.result]}</span> {e.problem.title}
-                <span className="muted">（理解度 {e.understanding}）</span>
+                <span className="muted">
+                  （{e.attempts > 1 ? `復習・${e.attempts} 回目、` : ""}理解度 {e.understanding}）
+                </span>
               </li>
             ))}
           </ul>
