@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { editorLanguage, runtimeFor } from "../../languages";
 import { IS_DEMO } from "../../shared/github";
 import { Markdown } from "../../shared/markdown";
-import { CodeEditor, ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
+import { ConfirmButton, Difficulty, FileTabs } from "../../shared/ui";
 import { useHistory } from "../history";
 import type { CatalogItem } from "../problem-sources";
 import { PushStatus, useProgress, validateEntry } from "../progress";
 import { effectiveTimezone, getSettings } from "../settings";
 import type { ProgressEntry } from "../../shared/validation";
-import { GradePanel } from "./GradePanel";
+import { EditorFullscreen, EditorPanels } from "./EditorFullscreen";
+import { GradePanel, useGrader } from "./GradePanel";
 import { isAutoGraded, type GradeResult } from "./grading";
 import { RecordDialog, type RecordInput } from "./RecordDialog";
 import { RetryDialog } from "./RetryDialog";
@@ -29,6 +30,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const [hintsShown, setHintsShown] = useState(() => Math.min(saved?.hintsShown ?? 0, p.hints.length));
   const [checked, setChecked] = useState<boolean[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
   const [recordedAt, setRecordedAt] = useState<Date | null>(null);
@@ -102,6 +104,8 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const language = useMemo(() => editorLanguage(p.language), [p.language]);
   const modified = useMemo(() => modifiedFiles(p, files), [p, files]);
   const setFile = (name: string, code: string) => setFiles((fs) => (fs[name] === code ? fs : { ...fs, [name]: code }));
+  // 採点と「自分の入力で試す」の状態。通常の画面と全画面で同じものを使う。再挑戦で初期状態に戻す
+  const grader = useGrader({ problem: auto, files, runtime, unavailable: runUnavailable, onGraded, resetKey: attempt });
 
   // 入力が止まってから保存する。ページを離れる・画面を切り替えるときは、待たずにすぐ保存する。
   const latest = useRef({ files, dirty: false });
@@ -189,8 +193,15 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   }
 
   const criteria = p.grading.type === "self" ? p.grading.reviewCriteria : [];
-  const ioExamples = p.grading.type === "io" ? p.grading.testCases.filter((t) => !t.hidden) : [];
-  const callExamples = p.grading.type === "function" ? p.grading.testCases.filter((t) => !t.hidden) : [];
+  const editorNote = frozen
+    ? `${attempt} 回目の挑戦を記録済みです。解答は凍結しています。「再挑戦」で初期状態から解き直せます。`
+    : attempt > 1
+      ? `${attempt} 回目の挑戦（復習）です。今日の目標の問題数には数えません。`
+      : unlocked
+        ? "模範解答と比べられます。"
+        : p.grading.type === "self"
+          ? "この問題は自己判定です。観点で見直し、「解けた」で記録すると模範解答を見られます。"
+          : "テストにすべて通るとクリアです。クリアすると模範解答を見られます。";
 
   return (
     <article className="problem-view">
@@ -216,46 +227,6 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
         <section className="card">
           <Markdown source={p.statement} />
         </section>
-
-        {callExamples.length > 0 && (
-          <section className="card">
-            <h2>呼び出し例</h2>
-            <p className="small muted">戻り値は、この形の文字列にして比べます。</p>
-            <ul className="call-examples">
-              {callExamples.map((t, i) => (
-                <li key={i}>
-                  {t.name && <div className="small muted">{t.name}</div>}
-                  <pre className="code">{t.call}</pre>
-                  <div className="call-expected">
-                    <span className="small muted">戻り値</span>
-                    <pre className="code">{t.expected}</pre>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {ioExamples.length > 0 && (
-          <section className="card">
-            <h2>入出力例</h2>
-            {ioExamples.map((t, i) => (
-              <div key={i} className="example">
-                <div className="small muted">{t.name ?? `例${i + 1}`}</div>
-                <div className="example-io">
-                  <div>
-                    <div className="small muted">入力</div>
-                    <pre>{t.input}</pre>
-                  </div>
-                  <div>
-                    <div className="small muted">出力</div>
-                    <pre>{t.expectedOutput}</pre>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
 
         {p.hints.length > 0 && (
           <section className="card">
@@ -302,17 +273,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
       </div>
 
       <section className="editor-pane card" aria-label="解答">
-        <div className="editor-status small muted">
-          {frozen
-            ? `${attempt} 回目の挑戦を記録済みです。解答は凍結しています。「再挑戦」で初期状態から解き直せます。`
-            : attempt > 1
-              ? `${attempt} 回目の挑戦（復習）です。今日の目標の問題数には数えません。`
-              : unlocked
-                ? "模範解答と比べられます。"
-                : p.grading.type === "self"
-              ? "この問題は自己判定です。観点で見直し、「解けた」で記録すると模範解答を見られます。"
-              : "テストにすべて通るとクリアです。クリアすると模範解答を見られます。"}
-        </div>
+        <div className="editor-status small muted">{editorNote}</div>
         <div className="row spread wrap editor-toolbar">
           <FileTabs
             files={p.files.map((f) => ({ name: f.name, readOnly: f.readOnly, modified: modified.has(f.name) }))}
@@ -322,6 +283,9 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             idPrefix="editor"
           />
           <div className="row">
+            <button type="button" className="secondary small" onClick={() => setFullscreen(true)} title="エディタを全画面で開きます">
+              全画面
+            </button>
             {!frozen && (
               <ConfirmButton
                 label="初期コードに戻す"
@@ -375,33 +339,32 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             <PushStatus compact />
           </div>
         )}
-        {/* ファイルごとにエディタを持ち、見えていないものは隠す（タブを切り替えても元に戻す履歴が残る） */}
-        {p.files.map((f) => (
-          <div
-            key={f.name}
-            role="tabpanel"
-            id={`editor-panel-${f.name}`}
-            aria-labelledby={`editor-tab-${f.name}`}
-            className="editor-panel"
-            hidden={f.name !== active}
-          >
-            {f.readOnly ? (
-              <CodeEditor value={f.code} language={language} readOnly label={`${f.name}（読み取り専用）`} className="main-editor" />
-            ) : frozen ? (
-              <CodeEditor value={files[f.name] ?? ""} language={language} readOnly label={`${f.name}（記録済み・凍結中）`} className="main-editor" />
-            ) : (
-              <CodeEditor
-                value={files[f.name] ?? ""}
-                onChange={(code) => setFile(f.name, code)}
-                language={language}
-                label={f.name}
-                className="main-editor"
-              />
-            )}
-          </div>
-        ))}
-        {auto && !frozen && <GradePanel key={attempt} problem={auto} files={files} runtime={runtime} unavailable={runUnavailable} onGraded={onGraded} />}
+        <EditorPanels
+          problem={p}
+          files={files}
+          active={active}
+          frozen={frozen}
+          language={language}
+          onChange={setFile}
+          idPrefix="editor"
+        />
+        {grader && !frozen && <GradePanel g={grader} />}
       </section>
+
+      <EditorFullscreen
+        open={fullscreen}
+        onClose={() => setFullscreen(false)}
+        problem={p}
+        files={files}
+        modified={modified}
+        active={active}
+        onSelect={setActive}
+        frozen={frozen}
+        language={language}
+        onChange={setFile}
+        grader={frozen ? null : grader}
+        note={frozen ? editorNote : undefined}
+      />
 
       <RecordDialog
         open={recordOpen}

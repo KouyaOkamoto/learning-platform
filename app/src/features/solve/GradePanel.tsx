@@ -1,5 +1,5 @@
 // 自動採点の欄。言語の実行環境でテストケースを実行し、結果を出す。
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getLanguage, type CompileDiagnostic, type Runtime, type RuntimeStatus } from "../../languages";
 import {
   buildCustomRequest,
@@ -32,40 +32,82 @@ const REASON_LABEL: Record<TestOutcome["reason"], string> = {
   "no-result": "実行されませんでした",
 };
 
-export function GradePanel({
+/** 採点と「自分の入力で試す」の状態。通常の画面と全画面のエディタで同じものを使う。 */
+export interface Grader {
+  problem: AutoProblem;
+  runtime: Runtime | null;
+  /** 実行できない理由（デモ用ビルドなど）。あれば実行のボタンを出さない */
+  unavailable?: string;
+  status: RuntimeStatus;
+  running: "grade" | "custom" | null;
+  result: GradeResult | null;
+  custom: CustomRunResult | null;
+  customInput: string;
+  setCustomInput: (value: string) => void;
+  resetCustomInput: () => void;
+  failure: string | null;
+  isIo: boolean;
+  /** 実行できる状態か（実行環境があり、読み込みに失敗していない） */
+  canRun: boolean;
+  run: () => Promise<void>;
+  runCustom: () => Promise<void>;
+}
+
+/**
+ * 採点の状態を持つ。problem が null（自動採点でない問題）のときは何もしない。
+ * resetKey が変わると（再挑戦など）結果と自分の入力を初期状態に戻す。
+ */
+export function useGrader({
   problem,
   files,
   runtime,
   unavailable,
   onGraded,
+  resetKey,
 }: {
-  problem: AutoProblem;
+  problem: AutoProblem | null;
   files: FileMap;
   runtime: Runtime | null;
-  /** 実行できない理由（デモ用ビルドなど）。あれば採点ボタンを出さない */
   unavailable?: string;
   onGraded: (result: GradeResult) => void;
-}) {
+  resetKey: unknown;
+}): Grader | null {
   const status = useRuntimeStatus(runtime);
   // 採点と「自分の入力で試す」は同じ実行環境を使うので、同時には1つだけ動かす
   const [running, setRunning] = useState<"grade" | "custom" | null>(null);
   const [result, setResult] = useState<GradeResult | null>(null);
   const [custom, setCustom] = useState<CustomRunResult | null>(null);
-  const [customInput, setCustomInput] = useState(() => customInputExample(problem));
+  const [customInput, setCustomInput] = useState(() => (problem ? customInputExample(problem) : ""));
   const [failure, setFailure] = useState<string | null>(null);
-  const isIo = problem.grading.type === "io";
+  const isIo = problem?.grading.type === "io";
 
   // 問題を開いたら読み込みを始めておく（初回は時間がかかるため）
   useEffect(() => {
-    if (!unavailable) runtime?.start();
-  }, [runtime, unavailable]);
+    if (problem && !unavailable) runtime?.start();
+  }, [problem, runtime, unavailable]);
+
+  const firstReset = useRef(true);
+  useEffect(() => {
+    if (firstReset.current) {
+      firstReset.current = false;
+      return;
+    }
+    setResult(null);
+    setCustom(null);
+    setFailure(null);
+    if (problem) setCustomInput(customInputExample(problem));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
+
+  if (!problem) return null;
+  const p = problem;
 
   async function run() {
     if (!runtime || running) return;
     setRunning("grade");
     setFailure(null);
     try {
-      const r = grade(problem, files, await runtime.execute(buildRequest(problem, files)));
+      const r = grade(p, files, await runtime.execute(buildRequest(p, files)));
       setResult(r);
       setCustom(null);
       onGraded(r);
@@ -85,7 +127,7 @@ export function GradePanel({
     setRunning("custom");
     setFailure(null);
     try {
-      setCustom(customRunResult(problem, await runtime.execute(buildCustomRequest(problem, files, customInput))));
+      setCustom(customRunResult(p, await runtime.execute(buildCustomRequest(p, files, customInput))));
       setResult(null);
     } catch (err) {
       setFailure(`実行できませんでした: ${(err as Error).message}`);
@@ -94,10 +136,65 @@ export function GradePanel({
     }
   }
 
-  if (unavailable || !runtime) {
+  return {
+    problem: p,
+    runtime,
+    unavailable,
+    status,
+    running,
+    result,
+    custom,
+    customInput,
+    setCustomInput,
+    resetCustomInput: () => setCustomInput(customInputExample(p)),
+    failure,
+    isIo,
+    canRun: !unavailable && !!runtime && status.state !== "error",
+    run,
+    runCustom,
+  };
+}
+
+/** 実行環境の状態、または実行中であることを1行で表す。 */
+export function graderStatusText(g: Grader): string {
+  return g.running ? `${g.running === "grade" ? "採点" : "実行"}中…（実行中は画面が止まることがあります）` : runtimeLabel(g.status);
+}
+
+/** 自分の入力の欄の説明。 */
+export function customInputLabel(g: Grader): string {
+  return g.isIo ? "標準入力（ここに書いた内容を main に渡します）" : "呼び出しの式（戻り値を表示します。採点のテストと同じ形で書きます）";
+}
+
+/** 実行環境の読み込みの失敗と、採点・実行の失敗の知らせ。 */
+export function GraderNotices({ g }: { g: Grader }) {
+  return (
+    <>
+      {g.status.state === "error" && (
+        <p className="notice error small">
+          {getLanguage(g.problem.language)?.name ?? g.problem.language} の実行環境を読み込めませんでした: {g.status.message}。ページを読み込み直してください。
+        </p>
+      )}
+      {g.failure && <p className="notice error small">{g.failure}</p>}
+    </>
+  );
+}
+
+/** 採点の結果、または自分の入力での実行結果。実行中は出さない。 */
+export function GraderOutput({ g }: { g: Grader }) {
+  if (g.running) return null;
+  return (
+    <>
+      {g.result && <GradeResultView result={g.result} language={g.problem.language} />}
+      {g.custom && <CustomRunView result={g.custom} isIo={g.isIo} language={g.problem.language} />}
+    </>
+  );
+}
+
+export function GradePanel({ g }: { g: Grader }) {
+  if (g.unavailable || !g.runtime) {
     return (
       <section className="grade-panel" aria-label="採点">
-        <p className="small muted">{unavailable ?? "この言語のブラウザでの実行はまだ準備中です。"}</p>
+        <p className="small muted">{g.unavailable ?? "この言語のブラウザでの実行はまだ準備中です。"}</p>
       </section>
     );
   }
@@ -106,46 +203,38 @@ export function GradePanel({
     <section className="grade-panel" aria-label="採点">
       <div className="row spread wrap">
         <span className="small muted" aria-live="polite">
-          {running ? `${running === "grade" ? "採点" : "実行"}中…（実行中は画面が止まることがあります）` : runtimeLabel(status)}
+          {graderStatusText(g)}
         </span>
-        <button type="button" onClick={run} disabled={!!running || status.state === "error"}>
-          {running === "grade" ? "採点中…" : "採点する"}
+        <button type="button" onClick={g.run} disabled={!!g.running || !g.canRun}>
+          {g.running === "grade" ? "採点中…" : "採点する"}
         </button>
       </div>
       <details className="custom-run">
         <summary className="small">自分の入力で試す</summary>
         <div className="custom-run-body">
           <label className="stack-tight small">
-            <span className="muted">
-              {isIo ? "標準入力（ここに書いた内容を main に渡します）" : "呼び出しの式（戻り値を表示します。採点のテストと同じ形で書きます）"}
-            </span>
+            <span className="muted">{customInputLabel(g)}</span>
             <textarea
               className="mono"
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              rows={isIo ? 4 : 2}
+              value={g.customInput}
+              onChange={(e) => g.setCustomInput(e.target.value)}
+              rows={g.isIo ? 4 : 2}
               spellCheck={false}
               maxLength={100000}
             />
           </label>
           <div className="row row-end">
-            <button type="button" className="secondary small" onClick={() => setCustomInput(customInputExample(problem))} disabled={!!running}>
+            <button type="button" className="secondary small" onClick={g.resetCustomInput} disabled={!!g.running}>
               例に戻す
             </button>
-            <button type="button" className="secondary small" onClick={runCustom} disabled={!!running || status.state === "error"}>
-              {running === "custom" ? "実行中…" : "実行"}
+            <button type="button" className="secondary small" onClick={g.runCustom} disabled={!!g.running || !g.canRun}>
+              {g.running === "custom" ? "実行中…" : "実行"}
             </button>
           </div>
         </div>
       </details>
-      {status.state === "error" && (
-        <p className="notice error small">
-          {getLanguage(problem.language)?.name ?? problem.language} の実行環境を読み込めませんでした: {status.message}。ページを読み込み直してください。
-        </p>
-      )}
-      {failure && <p className="notice error small">{failure}</p>}
-      {result && !running && <GradeResultView result={result} language={problem.language} />}
-      {custom && !running && <CustomRunView result={custom} isIo={isIo} language={problem.language} />}
+      <GraderNotices g={g} />
+      <GraderOutput g={g} />
     </section>
   );
 }
