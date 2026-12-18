@@ -282,7 +282,7 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
             label="ファイル"
             idPrefix="editor"
           />
-          <div className="row">
+          <div className="row wrap editor-actions">
             <button type="button" className="secondary small" onClick={() => setFullscreen(true)} title="エディタを全画面で開きます">
               全画面
             </button>

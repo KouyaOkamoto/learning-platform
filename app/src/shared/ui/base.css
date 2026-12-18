@@ -380,6 +380,15 @@ button.chip.active {
 .editor-toolbar {
   align-items: flex-end;
 }
+.editor-actions {
+  justify-content: flex-end;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .editor-actions {
+    flex: 1 1 100%;
+  }
+}
 
 /* ファイルのタブ */
 .file-tabs {
@@ -428,9 +437,20 @@ button.chip.active {
   .problem-view {
     grid-template-columns: 1fr;
   }
+  /* 縦に並ぶときはエディタだけ高さを固定し、採点結果はその下へ伸ばす */
   .editor-pane {
     position: static;
-    height: 70vh;
+    height: auto;
+    min-height: 0;
+  }
+  .editor-pane .editor-panel {
+    flex: none;
+    height: 60vh;
+    min-height: 260px;
+  }
+  .editor-pane .grade-panel {
+    max-height: none;
+    overflow: visible;
   }
 }
 .markdown > :first-child {
