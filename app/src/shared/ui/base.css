@@ -499,8 +499,11 @@ body.modal-open {
   height: 100dvh;
   border: 0;
   border-radius: 0;
+  /* ダイアログ自体もスクロールさせない */
+  overflow: hidden;
 }
 .editor-fullscreen .modal-body {
+  position: relative;
   overflow: hidden;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
@@ -584,6 +587,8 @@ body.modal-open {
   color: var(--muted);
 }
 .fs-section-body {
+  /* 中の position: absolute の要素（読み上げ用の隠し文字）も、この欄の中に収めてスクロールさせる */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
