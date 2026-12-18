@@ -424,26 +424,6 @@ button.chip.active {
   background: var(--accent);
 }
 
-/* 呼び出し例（function） */
-.call-examples {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.call-examples pre.code {
-  margin: 0.2rem 0;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-.call-expected {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.5rem;
-  align-items: center;
-}
 @media (max-width: 900px) {
   .problem-view {
     grid-template-columns: 1fr;
@@ -465,14 +445,6 @@ button.chip.active {
 }
 .markdown img {
   max-width: 100%;
-}
-.example + .example {
-  margin-top: 0.75rem;
-}
-.example-io {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
 }
 .code-editor {
   border: 1px solid var(--border);
@@ -516,6 +488,125 @@ body.modal-open {
 .modal-header h2 {
   margin: 0;
   font-size: 1.1rem;
+}
+
+/* エディタの全画面表示。モーダル自体はスクロールせず、エディタ・標準入力・標準出力の欄の中だけがスクロールする */
+.modal.editor-fullscreen {
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+.editor-fullscreen .modal-body {
+  overflow: hidden;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+.editor-fullscreen .modal-header h2 {
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex: none;
+}
+.fs-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.fs-status {
+  max-width: 28rem;
+}
+.fs-note {
+  margin: 0;
+  flex: none;
+}
+.fs-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+/* エディタ 6 : 標準入力 2 : 標準出力 2。閉じた欄は見出しだけになり、その分エディタが広がる */
+.fs-editor {
+  flex: 6 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fs-section {
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.fs-section.open {
+  flex: 2 1 0;
+}
+.fs-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.5rem;
+  flex: none;
+  border-bottom: 1px solid transparent;
+}
+.fs-section.open .fs-section-header {
+  border-bottom-color: var(--border);
+}
+.fs-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.fs-chevron {
+  width: 1em;
+  color: var(--muted);
+}
+.fs-section-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.4rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.fs-section-body[hidden] {
+  display: none;
+}
+.fs-section-body p {
+  margin: 0;
+}
+.fs-section-body .grade-pre {
+  max-height: none;
+}
+textarea.fs-input {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  font-size: 0.85rem;
 }
 .compare-modal .file-tabs {
   margin-bottom: -0.25rem;
@@ -580,9 +671,6 @@ pre.code {
 @media (max-width: 640px) {
   .content {
     padding: 1rem;
-  }
-  .example-io {
-    grid-template-columns: 1fr;
   }
 }
 
