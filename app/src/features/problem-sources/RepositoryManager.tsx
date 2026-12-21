@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ConfirmButton } from "../../shared/ui";
+import { FIRST_PROBLEM_REQUEST, PROBLEM_TEMPLATE_REPO, templateGenerateUrl, templatePageUrl } from "../../shared/templates";
+import { ConfirmButton, CopyableText } from "../../shared/ui";
 import { useProblemSources, type RepoState } from "./ProblemSourcesProvider";
 
 export function RepositoryManager() {
@@ -31,6 +32,31 @@ export function RepositoryManager() {
       <p className="muted">
         問題リポジトリのテンプレートから作った GitHub リポジトリを登録すると、<code>dojo-manifest.json</code> にある問題を検証して取り込みます。複数登録できます。
       </p>
+      <details className="setup-guide" open={repos.length === 0}>
+        <summary>問題リポジトリの作り方</summary>
+        <ol className="setup-steps">
+          <li>
+            <p>テンプレートから自分のリポジトリを作ります。公開でも非公開でもかまいません（非公開なら、下の「GitHub アクセストークン」が要ります）。</p>
+            <div className="row wrap">
+              <a className="button" href={templateGenerateUrl(PROBLEM_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">
+                テンプレートから作る
+              </a>
+              <a className="small" href={templatePageUrl(PROBLEM_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">
+                テンプレートの中身を見る
+              </a>
+            </div>
+          </li>
+          <li>
+            <p>
+              AIエージェント（Claude Code など）に作ったリポジトリを開かせ、作りたい問題を伝えます。作り方はリポジトリの <code>AGENTS.md</code> に書いてあるので、依頼は目的だけで足ります。最初はこんな文章を送ってください（最後の行を書き換えます）。
+            </p>
+            <CopyableText text={FIRST_PROBLEM_REQUEST} />
+          </li>
+          <li>
+            <p>AIが問題をプッシュしたら、下の欄に <code>owner/repo</code> を入れて登録します。</p>
+          </li>
+        </ol>
+      </details>
       {!persistent && <p className="notice warn">このブラウザでは問題を保存できないため、ページを開くたびに取り込み直します。</p>}
       <form className="row" onSubmit={submit}>
         <input

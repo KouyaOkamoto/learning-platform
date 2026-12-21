@@ -1278,3 +1278,20 @@ pre.request-text {
   opacity: 0;
   pointer-events: none;
 }
+
+/* 設定画面の「〜の作り方」 */
+.setup-guide summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+.setup-steps {
+  margin: 0.6rem 0 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.setup-steps p {
+  margin: 0 0 0.4rem;
+}
