@@ -48,10 +48,10 @@ export function ProgressSettings() {
         <ol className="setup-steps">
           <li>
             <p>
-              テンプレートから自分のリポジトリを作ります。提出したコードとメモが入るので、<strong>必ず Private（非公開）を選んでください。</strong>
+              テンプレートから自分のリポジトリを作ります。提出したコードとメモが入るので、<strong>必ず Private（非公開）のまま作ってください。</strong>
             </p>
             <div className="row wrap">
-              <a className="button" href={templateGenerateUrl(PROGRESS_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">
+              <a className="button" href={templateGenerateUrl(PROGRESS_TEMPLATE_REPO, { private: true })} target="_blank" rel="noopener noreferrer">
                 テンプレートから作る
               </a>
               <a className="small" href={templatePageUrl(PROGRESS_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">

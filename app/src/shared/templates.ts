@@ -8,9 +8,15 @@ export function templatePageUrl(repo: string): string {
   return `https://github.com/${repo}`;
 }
 
-/** GitHub の「このテンプレートから新しいリポジトリを作る」画面。 */
-export function templateGenerateUrl(repo: string): string {
-  return `https://github.com/${repo}/generate`;
+/**
+ * GitHub の「このテンプレートから新しいリポジトリを作る」画面。
+ * private を付けると、公開範囲を Private にした状態で開く（ユーザは画面で変えられる）。
+ */
+export function templateGenerateUrl(repo: string, options: { private?: boolean } = {}): string {
+  const [owner = "", name = ""] = repo.split("/");
+  const params = new URLSearchParams({ template_name: name, template_owner: owner });
+  if (options.private) params.set("visibility", "private");
+  return `https://github.com/new?${params}`;
 }
 
 /** 問題リポジトリを作った直後に、AIエージェントへ最初に送る依頼文の例。 */
