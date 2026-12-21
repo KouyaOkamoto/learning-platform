@@ -1,6 +1,7 @@
 // 進捗管理リポジトリ・1日の目標問数・タイムゾーンの設定。
 import { useEffect, useMemo, useState } from "react";
 import { createClient, parseRepoName, type RepoInfo } from "../../shared/github";
+import { PROGRESS_TEMPLATE_REPO, templateGenerateUrl, templatePageUrl } from "../../shared/templates";
 import { effectiveTimezone, getSettings, updateSettings, useSettings } from "../settings";
 import { isValidTimezone } from "./day";
 
@@ -42,6 +43,41 @@ export function ProgressSettings() {
       <p className="muted">
         解答を記録すると、このリポジトリの <code>progress/YYYY-MM-DD.json</code> に1日1ファイルでプッシュします。非公開リポジトリにしてください。
       </p>
+      <details className="setup-guide" open={!settings.progressRepo}>
+        <summary>進捗管理リポジトリの作り方</summary>
+        <ol className="setup-steps">
+          <li>
+            <p>
+              テンプレートから自分のリポジトリを作ります。提出したコードとメモが入るので、<strong>必ず Private（非公開）を選んでください。</strong>
+            </p>
+            <div className="row wrap">
+              <a className="button" href={templateGenerateUrl(PROGRESS_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">
+                テンプレートから作る
+              </a>
+              <a className="small" href={templatePageUrl(PROGRESS_TEMPLATE_REPO)} target="_blank" rel="noopener noreferrer">
+                テンプレートの中身を見る
+              </a>
+            </div>
+          </li>
+          <li>
+            <p>
+              GitHub でアクセストークンを作り、下の「GitHub アクセストークン」に保存します。このリポジトリには Contents の Read and write 権限を付けます。
+            </p>
+          </li>
+          <li>
+            <p>下の欄に <code>owner/repo</code> を入れて登録します。</p>
+          </li>
+          <li>
+            <p>
+              日次チェックと週次総評を、AIエージェントのスケジュール実行に登録します（日次チェックは任意）。登録するプロンプトと手順は、作ったリポジトリの{" "}
+              <a href={`${templatePageUrl(PROGRESS_TEMPLATE_REPO)}#readme`} target="_blank" rel="noopener noreferrer">
+                README
+              </a>{" "}
+              にあります。
+            </p>
+          </li>
+        </ol>
+      </details>
       {settings.progressRepo ? (
         <div className="stack">
           <div className="row spread wrap">

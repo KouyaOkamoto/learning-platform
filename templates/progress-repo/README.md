@@ -6,7 +6,7 @@ useClaude 道場で解いた問題の記録と、AIの週次総評を置くリ�
 
 ## はじめかた
 
-1. このテンプレートから自分のリポジトリを作る（**非公開**）。
+1. このテンプレートから自分のリポジトリを作る。GitHub のこのリポジトリのページで「Use this template」→「Create a new repository」を選び、**Private（非公開）**にする。
 2. GitHub で Fine-grained personal access token を作る。
    - Repository access: このリポジトリと、問題リポジトリ（非公開なら）だけを選ぶ
    - Permissions: Contents を、このリポジトリは Read and write、問題リポジトリは Read-only

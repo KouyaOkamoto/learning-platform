@@ -1,10 +1,14 @@
 # テンプレート
 
-ユーザに配布する2つのテンプレートリポジトリの中身。どちらも `AGENTS.md` にAIへの指示を書き、`CLAUDE.md` から読み込む。いずれ別リポジトリに切り出すまで、ここで管理する。
+ユーザに配布する2つのテンプレートリポジトリの中身。どちらも `AGENTS.md` にAIへの指示を書き、`CLAUDE.md` から読み込む。
 
-| ディレクトリ | 切り出し先（予定） | 作成するステップ |
-| --- | --- | --- |
-| `problem-repo/` | 問題リポジトリのテンプレート | 2 |
-| `progress-repo/` | 進捗管理リポジトリのテンプレート | 5 |
+正本はこのディレクトリで、GitHub のテンプレートリポジトリにはその写しを置く。道場のサイトの設定画面は、テンプレートリポジトリの「このテンプレートから作る」画面にリンクする（リンク先は `app/src/shared/templates.ts`）。
 
-各テンプレートの `.dojo/schema/` は `packages/schema` のコピーで、`npm run sync-templates` で更新する。直接編集しないこと（`npm test` でずれを検出する）。切り出すときは、各ディレクトリの中身をそのまま新しいリポジトリの最上位に置く。
+| ディレクトリ | テンプレートリポジトリ |
+| --- | --- |
+| `problem-repo/` | [KouyaOkamoto/dojo-problems-template](https://github.com/KouyaOkamoto/dojo-problems-template) |
+| `progress-repo/` | [KouyaOkamoto/dojo-progress-template](https://github.com/KouyaOkamoto/dojo-progress-template) |
+
+テンプレートを変えたら、テンプレートリポジトリにも反映する。各ディレクトリの中身をそのままテンプレートリポジトリの最上位に置く（`rsync -a --delete --exclude .git templates/problem-repo/ ../dojo-problems-template/` のようにコピーしてコミットする）。すでにテンプレートから作られたユーザのリポジトリには反映されないので、`AGENTS.md` や `.dojo/` を大きく変えたときはユーザに知らせる。
+
+各テンプレートの `.dojo/schema/` は `packages/schema` のコピーで、`npm run sync-templates` で更新する。直接編集しないこと（`npm test` でずれを検出する）。
