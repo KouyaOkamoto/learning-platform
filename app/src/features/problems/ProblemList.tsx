@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Difficulty } from "../../shared/ui";
 import type { Language } from "../../shared/validation";
+import { useHistory } from "../history";
 import { useProblemCatalog, useProblemSources } from "../problem-sources";
-import { useProgress } from "../progress";
 import { EMPTY_FILTER, applyFilter, collectTags, solveStatus, type ProblemFilter, type SolveStatus } from "./filter";
 
 const STATUS_LABEL: Record<SolveStatus, string> = { new: "未着手", trying: "途中", solved: "解答済み" };
@@ -14,7 +14,7 @@ export function ProblemList({ language }: { language: Language }) {
   const items = useProblemCatalog(language);
   const [filter, setFilter] = useState<ProblemFilter>(EMPTY_FILTER);
   const tags = useMemo(() => collectTags(items), [items]);
-  const { statusOf } = useProgress();
+  const { statusOf } = useHistory();
   const shown = useMemo(() => applyFilter(items, filter, statusOf), [items, filter, statusOf]);
 
   if (!ready) return <p className="muted">読み込み中…</p>;

@@ -4,10 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createClient, GitHubError, IS_DEMO, parseRepoName, type RepoName } from "../../shared/github";
 import { openStore, type KeyValueStore } from "../../shared/storage";
 import type { WeeklyReview } from "../../shared/validation";
-import { useProgress } from "../progress";
+import { statusKey, useProgress, type ProblemStatus } from "../progress";
 import { effectiveTimezone, getSettings, useSettings } from "../settings";
 import { DecisionError, makeDecision, writeDecision, type Decision } from "./decision";
-import { mergeDays, type DayView } from "./stats";
+import { mergeDays, mergeStatus, type DayView } from "./stats";
 import { isCurrentHistory, syncHistory, type HistoryCache, type HistoryData, type InvalidFile } from "./sync";
 
 const REPO_KEY = "repo";
@@ -26,6 +26,8 @@ interface HistoryValue {
   source: HistorySource;
   /** 日付 → その日の記録（リポジトリとブラウザの記録を合わせたもの） */
   days: Record<string, DayView>;
+  /** 問題ごとのまとめ（リポジトリとブラウザの記録を合わせたもの）。記録がなければ undefined */
+  statusOf(repository: string, id: string): ProblemStatus | undefined;
   /** 新しい週から順 */
   reviews: WeeklyReview[];
   invalid: InvalidFile[];
@@ -134,11 +136,13 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     const base: HistoryData = repoCache ?? (!repo && imported ? imported : { days: {}, reviews: {} });
     const source: HistorySource = repo ? { kind: "repo", repo } : imported ? { kind: "imported", importedAt: imported.importedAt } : { kind: "local" };
     const days = mergeDays(base.days, progress.days, settings.dailyGoal, effectiveTimezone(settings));
+    const status = mergeStatus(days, progress.status);
     const reviews = Object.values(base.reviews).sort((a, b) => b.week.localeCompare(a.week));
     return {
       ready,
       source,
       days,
+      statusOf: (repository, id) => status[statusKey(repository, id)],
       reviews,
       invalid: repoCache?.invalid ?? [],
       syncing,
@@ -149,7 +153,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setImported,
       imported,
     };
-  }, [repo, cache, imported, progress.days, settings, ready, syncing, error, refresh, setDecision, setImported]);
+  }, [repo, cache, imported, progress.days, progress.status, settings, ready, syncing, error, refresh, setDecision, setImported]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
