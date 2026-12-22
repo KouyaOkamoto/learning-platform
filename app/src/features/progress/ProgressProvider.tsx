@@ -6,7 +6,7 @@ import { readLocal, writeLocal } from "../../shared/storage";
 import type { ProgressEntry } from "../../shared/validation";
 import { effectiveTimezone, getSettings, useSettings } from "../settings";
 import { localDate, MergeError } from "./day";
-import { addEntry, EMPTY, markPushed, pendingCount, pendingDates, prune, statusKey, type LocalProgress, type ProblemStatus } from "./local";
+import { addEntry, EMPTY, markPushed, pendingCount, pendingDates, prune, type LocalProgress } from "./local";
 import { pushDay, PushError } from "./push";
 
 const KEY = "progress";
@@ -26,7 +26,6 @@ interface ProgressValue {
   push: PushState;
   record(entry: ProgressEntry): void;
   pushNow(): Promise<void>;
-  statusOf(repository: string, id: string): ProblemStatus | undefined;
 }
 
 const Ctx = createContext<ProgressValue | null>(null);
@@ -113,7 +112,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       push,
       record,
       pushNow,
-      statusOf: (repository, id) => progress.status[statusKey(repository, id)],
     }),
     [progress, timezone, push, record, pushNow],
   );

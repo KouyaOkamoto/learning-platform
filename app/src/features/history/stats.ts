@@ -3,6 +3,7 @@ import { addDays, computeWeekStats, entryKey, goalCount, isoWeekOf, weekDates, t
 
 export { goalCount };
 import type { DailyProgress, ProgressEntry } from "../../shared/validation";
+import { statusKey, type ProblemStatus } from "../progress";
 
 export interface DayView {
   date: string;
@@ -36,6 +37,29 @@ export function mergeDays(
     out[date] = { date, timezone: r?.timezone ?? local[date]?.timezone ?? timezone, dailyGoal: r?.dailyGoal ?? dailyGoal, entries, dailyCheck: r?.dailyCheck ?? null };
   }
   return out;
+}
+
+/**
+ * 問題ごとのまとめ。days（ほかの端末の記録も含む）から数え、ブラウザに残したまとめと合わせる。
+ * ブラウザのまとめも使うのは、進捗管理リポジトリを読めないときに、古くなって消した日の記録が抜けないようにするため。
+ */
+export function mergeStatus(days: Record<string, DayView>, local: Record<string, ProblemStatus>): Record<string, ProblemStatus> {
+  const out: Record<string, ProblemStatus> = {};
+  for (const { entries } of Object.values(days)) {
+    for (const e of entries) {
+      const key = statusKey(e.problem.repository, e.problem.id);
+      out[key] = combine(out[key], { attempts: 1, solved: e.result === "solved", last: e.result, lastAt: e.finishedAt }, (a, b) => a + b);
+    }
+  }
+  // 同じ記録が両方に入っているので、回数は足さずに多いほうを取る
+  for (const [key, s] of Object.entries(local)) out[key] = combine(out[key], s, Math.max);
+  return out;
+}
+
+function combine(a: ProblemStatus | undefined, b: ProblemStatus, attempts: (a: number, b: number) => number): ProblemStatus {
+  if (!a) return b;
+  const latest = Date.parse(b.lastAt) > Date.parse(a.lastAt) ? b : a;
+  return { attempts: attempts(a.attempts, b.attempts), solved: a.solved || b.solved, last: latest.last, lastAt: latest.lastAt };
 }
 
 /** 連続学習日数。今日に記録がなければ昨日までで数える（今日はまだこれから解けるため）。 */

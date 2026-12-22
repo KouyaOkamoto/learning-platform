@@ -11,7 +11,7 @@ export interface LocalDay {
   pushed: string[];
 }
 
-/** 問題ごとのまとめ（一覧の「未着手／途中／解答済み」と、何回目の挑戦かに使う）。 */
+/** このブラウザで記録した分の、問題ごとのまとめ（ほかの端末の記録と合わせて、一覧の「未着手／途中／解答済み」と、何回目の挑戦かに使う）。 */
 export interface ProblemStatus {
   attempts: number;
   solved: boolean;

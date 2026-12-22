@@ -3,7 +3,7 @@ import type { CatalogItem } from "../problem-sources";
 /** 未着手（記録なし）／途中（記録はあるが解けたことがない）／解答済み（解けたことがある） */
 export type SolveStatus = "new" | "trying" | "solved";
 
-/** 問題ごとの記録のまとめを引く関数（このブラウザで記録したもの）。 */
+/** 問題ごとの記録のまとめを引く関数（ほかの端末の記録も含む）。 */
 export type StatusLookup = (repo: string, id: string) => { attempts: number; solved: boolean } | undefined;
 
 export function solveStatus(lookup: StatusLookup, repo: string, id: string): SolveStatus {

@@ -36,15 +36,10 @@ export function ProblemView({ item, footer }: { item: CatalogItem; footer?: Reac
   const [recordedAt, setRecordedAt] = useState<Date | null>(null);
   const timer = useActiveTime(saved ? { startedAt: new Date(saved.startedAt), elapsedMs: saved.elapsedMs } : undefined);
   const [secondsAtOpen, setSecondsAtOpen] = useState(0);
-  const { record, statusOf } = useProgress();
-  const status = statusOf(repo, p.id);
-  // これまでに記録した回数。ほかの端末の記録も数えるため、進捗管理リポジトリの記録とブラウザのものの多いほう
-  const { days } = useHistory();
-  const recordedInHistory = useMemo(
-    () => Object.values(days).reduce((n, d) => n + d.entries.filter((e) => e.problem.repository === repo && e.problem.id === p.id).length, 0),
-    [days, repo, p.id],
-  );
-  const recorded = Math.max(status?.attempts ?? 0, recordedInHistory);
+  const { record } = useProgress();
+  // これまでに記録した回数と、解けたことがあるか。ほかの端末の記録も含む
+  const status = useHistory().statusOf(repo, p.id);
+  const recorded = status?.attempts ?? 0;
   const auto = isAutoGraded(p) ? p : null;
   const runtime = useMemo(() => (auto ? runtimeFor(p.language) : null), [auto, p.language]);
   const runUnavailable = IS_DEMO ? "デモ用ビルドではコードを実行できません。あきらめるボタンで模範解答を見られます。" : undefined;

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { GitHubError, type GitHubClient, type RepoName } from "../../shared/github";
 import type { DailyProgress, ProgressEntry, WeeklyReview } from "../../shared/validation";
 import { DecisionError, makeDecision, writeDecision } from "./decision";
-import { mergeDays, periodStats, ranked, streak, weeklyTotals } from "./stats";
+import { mergeDays, mergeStatus, periodStats, ranked, streak, weeklyTotals } from "./stats";
 import { syncHistory } from "./sync";
 
 const repo = "example-user/dojo-progress" as RepoName;
@@ -252,5 +252,30 @@ describe("decision", () => {
     await expect(writeDecision(client, repo, "2026-W49", makeDecision("accepted", "", at))).rejects.toBeInstanceOf(DecisionError);
     await expect(writeDecision(client, repo, "2026-W51", makeDecision("accepted", "", at))).rejects.toBeInstanceOf(DecisionError);
     expect(calls.puts).toHaveLength(0);
+  });
+});
+
+describe("mergeStatus", () => {
+  const entry = (id: string, result: ProgressEntry["result"], finishedAt: string) =>
+    ({ problem: { repository: "me/p", id }, result, finishedAt }) as ProgressEntry;
+  const day = (date: string, entries: ProgressEntry[]) => ({ date, timezone: "Asia/Tokyo", dailyGoal: 3, entries, dailyCheck: null });
+
+  it("ブラウザに記録がなくても、ほかの端末で解いた問題を解答済みにする", () => {
+    // 解けた後の復習で解けなくても、解答済みのまま。日の並び順によらず最後の記録を last にする
+    const days = {
+      "2026-12-18": day("2026-12-18", [entry("a", "partial", "2026-12-18T01:00:00Z")]),
+      "2026-12-17": day("2026-12-17", [entry("a", "solved", "2026-12-17T01:00:00Z"), entry("b", "unsolved", "2026-12-17T02:00:00Z")]),
+    };
+    expect(mergeStatus(days, {})).toEqual({
+      "me/p/a": { attempts: 2, solved: true, last: "partial", lastAt: "2026-12-18T01:00:00Z" },
+      "me/p/b": { attempts: 1, solved: false, last: "unsolved", lastAt: "2026-12-17T02:00:00Z" },
+    });
+  });
+
+  it("ブラウザのまとめと重なる記録を二重に数えず、履歴にない問題も残す", () => {
+    const days = { "2026-12-17": day("2026-12-17", [entry("a", "solved", "2026-12-17T01:00:00Z")]) };
+    const old = { attempts: 2, solved: true, last: "solved", lastAt: "2026-10-01T00:00:00Z" } as const;
+    const a = { attempts: 1, solved: true, last: "solved", lastAt: "2026-12-17T01:00:00Z" } as const;
+    expect(mergeStatus(days, { "me/p/a": a, "me/p/old": old })).toEqual({ "me/p/a": a, "me/p/old": old });
   });
 });
